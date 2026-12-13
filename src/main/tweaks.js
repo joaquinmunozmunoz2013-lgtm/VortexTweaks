@@ -13,14 +13,48 @@ const A={
   background:{label:'Limitar apps en segundo plano (efecto limitado en Windows 11; pueden fallar notificaciones)',steps:[dw(CV+'BackgroundAccessApplications','GlobalUserDisabled','0x1')]},
   visual:{label:'Reducir transparencias y animaciones (al volver a iniciar sesión)',steps:[dw(CV+'Themes\\Personalize','EnableTransparency','0x0'),dw(CV+'Explorer\\Advanced','TaskbarAnimations','0x0'),{type:'reg',key:'HKCU\\Control Panel\\Desktop\\WindowMetrics',name:'MinAnimate',kind:'REG_SZ',data:'0'}]},
   privacy:{label:'Desactivar ID de publicidad, sugerencias y experiencias personalizadas',steps:[dw(CV+'AdvertisingInfo','Enabled','0x0'),dw(CV+'Privacy','TailoredExperiencesWithDiagnosticDataEnabled','0x0'),dw(CV+'ContentDeliveryManager','SubscribedContent-338389Enabled','0x0')]},
+  mouse:{label:'Desactivar aceleración del mouse (movimiento más predecible)',steps:[{type:'reg',key:'HKCU\\Control Panel\\Mouse',name:'MouseSpeed',kind:'REG_SZ',data:'0'},{type:'reg',key:'HKCU\\Control Panel\\Mouse',name:'MouseThreshold1',kind:'REG_SZ',data:'0'},{type:'reg',key:'HKCU\\Control Panel\\Mouse',name:'MouseThreshold2',kind:'REG_SZ',data:'0'}]},
+  suggestions:{label:'Reducir sugerencias del menú Inicio y contenido promocional',steps:[dw(CV+'ContentDeliveryManager','SystemPaneSuggestionsEnabled','0x0'),dw(CV+'ContentDeliveryManager','SubscribedContent-338388Enabled','0x0')]},
+  notifications:{label:'Reducir notificaciones de sugerencias de Windows',steps:[dw(CV+'SoftLanding','SystemPaneSuggestionsEnabled','0x0'),dw(CV+'Explorer\\Advanced','ShowSyncProviderNotifications','0x0')]},
+  search:{label:'Desactivar búsquedas destacadas de Windows',steps:[dw(CV+'Search','SearchboxTaskbarMode','0x0')]},
+  lockAds:{label:'Ocultar sugerencias de la pantalla de bloqueo',steps:[dw(CV+'ContentDeliveryManager','RotatingLockScreenOverlayEnabled','0x0')]},
+  tips:{label:'Ocultar consejos durante el uso de Windows',steps:[dw(CV+'ContentDeliveryManager','SoftLandingEnabled','0x0')]},
+  welcome:{label:'Ocultar la experiencia de bienvenida de Windows',steps:[dw(CV+'ContentDeliveryManager','SubscribedContent-310093Enabled','0x0')]},
+  settingsAds:{label:'Reducir contenido sugerido en Configuración',steps:[dw(CV+'ContentDeliveryManager','SubscribedContent-338393Enabled','0x0')]},
+  startAds:{label:'Reducir recomendaciones promocionales de Inicio',steps:[dw(CV+'Explorer\Advanced','Start_IrisRecommendations','0x0')]},
+  widgets:{label:'Ocultar Widgets de la barra de tareas',steps:[dw(CV+'Explorer\Advanced','TaskbarDa','0x0')]},
+  chat:{label:'Ocultar Chat de la barra de tareas',steps:[dw(CV+'Explorer\Advanced','TaskbarMn','0x0')]},
+  taskview:{label:'Ocultar Vista de tareas de la barra de tareas',steps:[dw(CV+'Explorer\Advanced','ShowTaskViewButton','0x0')]},
+  extensions:{label:'Mostrar extensiones de archivos en el Explorador',steps:[dw(CV+'Explorer\Advanced','HideFileExt','0x0')]},
+  hidden:{label:'Mostrar archivos ocultos en el Explorador',steps:[dw(CV+'Explorer\Advanced','Hidden','0x1')]},
+  fullpath:{label:'Mostrar ruta completa en la barra de título del Explorador',steps:[dw(CV+'Explorer\CabinetState','FullPath','0x1')]},
+  files:{label:'Abrir Explorador en Este equipo',steps:[dw(CV+'Explorer\Advanced','LaunchTo','0x1')]},
+  recent:{label:'Ocultar archivos recientes en Acceso rápido',steps:[dw(CV+'Explorer','ShowRecent','0x0')]},
+  frequent:{label:'Ocultar carpetas frecuentes en Acceso rápido',steps:[dw(CV+'Explorer','ShowFrequent','0x0')]},
+  shake:{label:'Desactivar Aero Shake de ventanas',steps:[dw(CV+'Explorer\Advanced','DisallowShaking','0x1')]},
+  snap:{label:'Desactivar sugerencias de Snap al maximizar ventanas',steps:[dw(CV+'Explorer\Advanced','EnableSnapAssistFlyout','0x0')]},
+  taskbar:{label:'Mostrar todas las aplicaciones en la barra de tareas',steps:[dw(CV+'Explorer\Advanced','TaskbarGlomLevel','0x2')]},
+  notificationsOff:{label:'Desactivar notificaciones del sistema para este usuario',steps:[dw(CV+'PushNotifications','ToastEnabled','0x0')]},
+  sounds:{label:'Desactivar sonidos de notificación',steps:[dw(CV+'Notifications\Settings','NOC_GLOBAL_SETTING_ALLOW_NOTIFICATION_SOUND','0x0')]},
+  clipboard:{label:'Desactivar historial del portapapeles',steps:[dw(CV+'System','EnableClipboardHistory','0x0')]},
   temp:{label:'Borrar temporales de más de 24 h (no se puede deshacer)',steps:[{type:'temp'}]},
   dns:{label:'Vaciar caché DNS (no necesita deshacerse)',steps:[{type:'dns'}]}
 };
 const BUTTONS={
   'Activar alto rendimiento':['high'],'Activar modo gaming':['gamemode','high'],'Optimizar Windows para juegos':['gamemode','dvr','high'],
-  'Reducir apps en segundo plano':['background'],'Desactivar efectos visuales':['visual'],'Privacidad recomendada':['privacy'],
+  'Reducir apps en segundo plano':['background'],'Desactivar efectos visuales':['visual'],'Privacidad recomendada':['privacy'],'Mouse más preciso':['mouse'],'Reducir sugerencias de Windows':['suggestions'],'Reducir notificaciones de sugerencias':['notifications'],'Búsqueda más limpia':['search'],
   'Limpiar temporales':['temp'],'Vaciar caché DNS':['dns']
 };
+const EXTRA_BUTTONS={
+  'Sin sugerencias en bloqueo':'lockAds','Sin consejos de Windows':'tips','Sin pantalla de bienvenida':'welcome',
+  'Sin sugerencias en Configuración':'settingsAds','Sin recomendaciones de Inicio':'startAds',
+  'Ocultar Widgets':'widgets','Ocultar Chat':'chat','Ocultar Vista de tareas':'taskview',
+  'Mostrar extensiones':'extensions','Mostrar archivos ocultos':'hidden','Ruta completa del Explorador':'fullpath',
+  'Explorador en Este equipo':'files','Sin archivos recientes':'recent','Sin carpetas frecuentes':'frequent',
+  'Desactivar Aero Shake':'shake','Sin sugerencias de Snap':'snap','No agrupar botones de tareas':'taskbar',
+  'Silenciar notificaciones':'notificationsOff','Sin sonidos de notificación':'sounds','Desactivar historial del portapapeles':'clipboard'
+};
+for(const [name,id] of Object.entries(EXTRA_BUTTONS)) BUTTONS[name]=[id];
 const PROFILES={
   'Perfil Gaming':['gamemode','dvr','high'],'Perfil Máximo rendimiento':['high','visual','background','dvr'],
   'Perfil Equilibrado':['balanced','gamemode'],'Perfil Ahorro de energía':['saver','visual','background'],

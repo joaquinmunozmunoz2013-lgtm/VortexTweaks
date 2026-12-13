@@ -69,12 +69,22 @@ async function revert(all){
 Object.assign(ops,{
   catalog:()=>({buttons:Object.keys(tweaks.BUTTONS),profiles:Object.keys(tweaks.PROFILES)}),
   launch,
-  profileState:()=>({active:tw.pending().filter(name=>!!tweaks.PROFILES[name])}),
+  profileState:()=>({active:tw.pending()}),
+  buttonState:()=>({active:tw.pending().filter(name=>!!tweaks.BUTTONS[name])}),
   toggleProfile:async name=>{
     if(!tweaks.PROFILES[name]) throw new Error('Perfil no permitido');
     if(tw.pending().includes(name)){
       const results=await tw.remove(name);
       logger.add('Apagar '+name,results.every(r=>r.ok)?'Correcto':'Con errores');
+      return {results};
+    }
+    return launch(name);
+  },
+  toggleButton:async name=>{
+    if(!tweaks.BUTTONS[name]) throw new Error('Ajuste no permitido');
+    if(tw.pending().includes(name)){
+      const results=await tw.remove(name);
+      logger.add('Desactivar '+name,results.every(r=>r.ok)?'Correcto':'Con errores');
       return {results};
     }
     return launch(name);
