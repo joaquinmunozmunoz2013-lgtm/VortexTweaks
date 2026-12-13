@@ -2,6 +2,7 @@ const {app,BrowserWindow,ipcMain,dialog}=require('electron');
 const path=require('path'),fs=require('fs');
 const sys=require('./src/main/systemInfo'),cleaner=require('./src/main/cleaner'),memory=require('./src/main/memory'),net=require('./src/main/network'),logger=require('./src/main/logger');
 const startup=require('./src/main/startup');
+const installedApps=require('./src/main/apps');
 const {autoUpdater}=require('electron-updater');
 let win;
 let startupManager;
@@ -43,6 +44,12 @@ const ops={
     const result=await startupManager.toggle(name);
     logger.add('Inicio de Windows: '+name,result.enabled?'Activado':'Desactivado');
     return result;
+  },
+  installedApps:()=>installedApps.list(),
+  uninstallApp:async app=>{
+    if(!app||!app.name) throw new Error('Aplicación no válida.');
+    if(!await confirm(`¿Desinstalar ${app.name}?`,`Editor: ${app.publisher||'desconocido'}\nVersión: ${app.version||'desconocida'}\n\nSe abrirá el desinstalador oficial de Windows. Esta acción puede quitar archivos y configuraciones de la aplicación.`)) return {message:'Cancelado. No se desinstaló nada.'};
+    await installedApps.uninstall(app); logger.add('Desinstalar '+app.name,'Desinstalador iniciado'); return {message:'Desinstalador iniciado para '+app.name+'.'};
   },
   export:async()=>{
     const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'VortexTweaks-historial.json'});
