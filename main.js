@@ -2,6 +2,7 @@ const {app,BrowserWindow,ipcMain,dialog}=require('electron');
 const path=require('path'),fs=require('fs');
 const sys=require('./src/main/systemInfo'),cleaner=require('./src/main/cleaner'),memory=require('./src/main/memory'),net=require('./src/main/network'),logger=require('./src/main/logger');
 const startup=require('./src/main/startup');
+const {autoUpdater}=require('electron-updater');
 let win;
 let startupManager;
 // Conserva los perfiles e historial existentes durante el cambio de nombre.
@@ -83,6 +84,14 @@ Object.assign(ops,{
 app.whenReady().then(()=>{
   logger.init(app.getPath('userData'));
   startupManager=startup.create(path.join(app.getPath('userData'),'inicio-desactivado.json'));
+  if(app.isPackaged){
+    autoUpdater.autoDownload=true;
+    autoUpdater.autoInstallOnAppQuit=true;
+    autoUpdater.on('error',error=>logger.add('Actualización',error.message));
+    const check=()=>autoUpdater.checkForUpdates().catch(error=>logger.add('Actualización',error.message));
+    setTimeout(check,12000);
+    setInterval(check,6*60*60*1000);
+  }
   tw=tweaks.create({file:path.join(app.getPath('userData'),'copia.json'),cleaner,net});
   for(const [name,fn] of Object.entries(ops)) ipcMain.handle(name,(e,arg)=>{
     if(e.sender!==win.webContents) throw new Error('Origen no permitido');
