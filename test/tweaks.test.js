@@ -1,0 +1,44 @@
+const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),os=require('os'),path=require('path');
+const t=require('../src/main/tweaks');
+test('perfiles y botones usan acciones existentes',()=>{for(const ids of Object.values({...t.BUTTONS,...t.PROFILES}))ids.forEach(i=>assert.ok(t.A[i]));});
+test('aplicar y deshacer recupera el estado original',async()=>{
+  const reg=new Map([['AutoGameModeEnabled','0x0']]);let plan='381b4222-f694-41f0-9685-ff5b2060c4f0';
+  const run=async(cmd,a)=>{
+    if(cmd==='powercfg'){if(a[0]==='/setactive')plan=a[1];return {stdout:plan};}
+    const [op,,,name]=a;
+    if(op==='add')reg.set(name,a[7]);
+    else if(op==='delete')reg.delete(name);
+    else if(!reg.has(name))throw Object.assign(new Error('no existe'),{code:1});
+    return {stdout:`    ${name}    REG_DWORD    ${reg.get(name)}\r\n`};
+  };
+  const tw=t.create({file:path.join(fs.mkdtempSync(path.join(os.tmpdir(),'ut-')),'c.json'),run});
+  const before=[...reg],start=plan;
+  const r=await tw.apply('Perfil Gaming',t.PROFILES['Perfil Gaming'],()=>{});
+  assert.ok(r.every(x=>x.ok));assert.notEqual(plan,start);
+  await tw.undo(true);
+  assert.deepEqual([...reg],before);assert.equal(plan,start);
+});
+test('apagar un perfil conserva otros perfiles superpuestos',async()=>{
+  const reg=new Map([['AutoGameModeEnabled','0x0'],['GameDVR_Enabled','0x1'],['AppCaptureEnabled','0x1']]);
+  const balanced='381b4222-f694-41f0-9685-ff5b2060c4f0';let plan=balanced;
+  const run=async(cmd,a)=>{
+    if(cmd==='powercfg'){if(a[0]==='/setactive')plan=a[1];return {stdout:plan};}
+    const [op,,,name]=a;
+    if(op==='add')reg.set(name,a[7]);
+    else if(op==='delete')reg.delete(name);
+    else if(!reg.has(name))throw Object.assign(new Error('no existe'),{code:1});
+    return {stdout:`    ${name}    REG_DWORD    ${reg.get(name)}\r\n`};
+  };
+  const tw=t.create({file:path.join(fs.mkdtempSync(path.join(os.tmpdir(),'ut-overlap-')),'c.json'),run});
+  await tw.apply('Perfil Gaming',t.PROFILES['Perfil Gaming'],()=>{});
+  await tw.apply('Perfil Máximo rendimiento',t.PROFILES['Perfil Máximo rendimiento'],()=>{});
+  assert.deepEqual(tw.pending(),['Perfil Gaming','Perfil Máximo rendimiento']);
+  assert.ok((await tw.remove('Perfil Gaming'))[0].ok);
+  assert.deepEqual(tw.pending(),['Perfil Máximo rendimiento']);
+  assert.equal(reg.get('AutoGameModeEnabled'),'0x0');
+  assert.equal(reg.get('GameDVR_Enabled'),'0x0');
+  assert.notEqual(plan,balanced);
+  assert.ok((await tw.remove('Perfil Máximo rendimiento'))[0].ok);
+  assert.equal(reg.get('GameDVR_Enabled'),'0x1');
+  assert.equal(plan,balanced);
+});

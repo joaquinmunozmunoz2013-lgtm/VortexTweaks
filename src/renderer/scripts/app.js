@@ -1,0 +1,56 @@
+const $=id=>document.getElementById(id);
+const toast=message=>{$('toast').textContent=message;setTimeout(()=>{$('toast').textContent='';},5500);};
+const row=(text,button)=>{const li=document.createElement('li'),span=document.createElement('span');span.textContent=text;li.append(span);if(button)li.append(button);return li;};
+const meta={
+  'Activar modo gaming':['gaming','◈','Activa el Modo de juego y selecciona el plan de alto rendimiento.'],
+  'Optimizar Windows para juegos':['gaming','⚡','Activa Modo de juego, desactiva Game DVR y usa alto rendimiento.'],
+  'Activar alto rendimiento':['performance','↗','Cambia el plan de energía de Windows a alto rendimiento.'],
+  'Reducir apps en segundo plano':['system','▣','Limita algunas apps de fondo. Podrían dejar de llegar notificaciones.'],
+  'Desactivar efectos visuales':['system','✦','Reduce transparencias y animaciones. Algunos cambios requieren volver a iniciar sesión.'],
+  'Privacidad recomendada':['privacy','◉','Desactiva el ID de publicidad, sugerencias y experiencias personalizadas.'],
+  'Limpiar temporales':['cleanup','✧','Elimina temporales de más de 24 horas. Esta acción no se puede deshacer.'],
+  'Vaciar caché DNS':['cleanup','⌁','Vacía la caché DNS si una página no carga correctamente.']
+};
+const profileDescriptions={
+  'Perfil Gaming':'Modo de juego, Game DVR y plan de alto rendimiento.',
+  'Perfil Máximo rendimiento':'Energía, efectos visuales y apps de fondo.',
+  'Perfil Equilibrado':'Plan equilibrado y Modo de juego.',
+  'Perfil Ahorro de energía':'Ahorro de energía y menos actividad visual.',
+  'Perfil Privacidad':'Menos sugerencias, publicidad y grabación de fondo.',
+  'Perfil Limpieza segura':'Temporales antiguos y caché DNS.'
+};
+function card(name,description,icon,profile){const el=document.createElement('article');el.className='card tweak';const badge=document.createElement('span');badge.className='icon';badge.textContent=icon;const h=document.createElement('h3');h.textContent=name;const p=document.createElement('p');p.textContent=description;const b=document.createElement('button');if(profile&&name!=='Perfil Limpieza segura'){b.className='power-switch';b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked','false');b.dataset.profile=name;b.innerHTML='<span class="switch-track"><span class="switch-thumb"></span></span><span class="switch-label">Apagado</span>';b.setAttribute('aria-label',name+': apagado');b.onclick=()=>execute(name,()=>ut.toggleProfile(name));}else{b.textContent=name==='Perfil Limpieza segura'?'Ejecutar limpieza':'Aplicar ajuste';b.onclick=()=>execute(name,()=>ut.launch(name));}el.append(badge,h,p,b);return el;}
+async function syncProfiles(){const {active}=await ut.profileState();document.querySelectorAll('.power-switch').forEach(b=>{const on=active.includes(b.dataset.profile);b.setAttribute('aria-checked',String(on));b.setAttribute('aria-label',b.dataset.profile+': '+(on?'encendido':'apagado'));b.querySelector('.switch-label').textContent=on?'Encendido':'Apagado';b.closest('.tweak').classList.toggle('is-on',on);});}
+async function execute(name,fn){$('activity').hidden=false;$('activity-title').textContent=name;$('out').replaceChildren();$('bar').value=0;$('cancel').disabled=false;document.querySelectorAll('.tweak button').forEach(b=>b.disabled=true);
+  try{const response=await fn();const results=response.results||[];$('out').replaceChildren(...results.map(r=>row(`${r.ok?'✓':'✕'} ${r.label}${r.note?' — '+r.note:''}`)));if(response.message)toast(response.message);else if(!results.length)toast('No se aplicaron cambios.');$('bar').value=results.length?1:0;}
+  catch(e){toast('No se pudo completar: '+e.message);$('out').append(row('Error: '+e.message));}
+  finally{$('cancel').disabled=true;document.querySelectorAll('.tweak button').forEach(b=>b.disabled=false);syncProfiles().catch(e=>toast(e.message));}
+}
+ut.onProgress(p=>{$('bar').value=p.total?p.done/p.total:0;});
+ut.catalog().then(async c=>{for(const name of c.profiles)$('profile-grid').append(card(name,profileDescriptions[name]||'', '◇',true));for(const name of c.buttons){const m=meta[name];if(m)$(m[0]+'-grid').append(card(name,m[2],m[1],false));}await syncProfiles();}).catch(e=>toast(e.message));
+const titles={home:['RESUMEN','Tu equipo, de un vistazo'],profiles:['PERFILES','Un clic, a tu manera'],gaming:['GAMING','Ajustes para jugar'],performance:['RENDIMIENTO','Controla la energía'],system:['SISTEMA','Ajustes del sistema'],privacy:['PRIVACIDAD','Toma el control'],cleanup:['LIMPIEZA Y RED','Mantenimiento rápido'],startup:['INICIO','Programas de inicio'],mem:['PROCESOS','Uso de memoria'],log:['HISTORIAL','Actividad reciente']};
+async function stats(){const s=await ut.stats();$('score').textContent=s.score;$('ring').style.setProperty('--p',s.score);$('state').textContent=s.score>80?'Tu equipo va bien':s.score>50?'Hay margen de mejora':'El equipo está exigido';$('cpu').textContent=s.cpu+' %';$('ram').textContent=s.ram+' %';$('disk').textContent=s.freeGB+' GB';$('up').textContent=s.uptimeH+' h';$('info').textContent=s.info;}
+async function processes(){$('procs').replaceChildren(...(await ut.processes()).map(p=>{const b=document.createElement('button');b.textContent='Cerrar';b.onclick=async()=>{b.disabled=true;try{toast((await ut.close(p.pid)).message);await processes();}catch(e){toast(e.message);}finally{b.disabled=false;}};return row(`${p.name} · ${p.mb} MB`,b);}));}
+async function network(){const n=await ut.network();$('netinfo').textContent=`IP local: ${n.ip} · DNS: ${n.dns} · Latencia: ${n.ms==null?'sin conexión':n.ms+' ms'}`;}
+async function history(){const h=await ut.history();$('hist').replaceChildren(...(h.length?h.map(x=>row(`${new Date(x.date).toLocaleString('es')}: ${x.action}. ${x.result}`)):[row('Aún no hay acciones registradas.')]));}
+async function startupItems(){const items=await ut.startupList();$('startup-list').replaceChildren(...(items.length?items.map(item=>{const b=document.createElement('button');b.textContent=item.enabled?'Desactivar':'Activar';b.onclick=async()=>{b.disabled=true;try{const result=await ut.startupToggle(item.name);toast(`${result.name}: ${result.enabled?'activado':'desactivado'} para el próximo inicio de sesión.`);await startupItems();}catch(e){toast(e.message);b.disabled=false;}};return row(item.name+' · '+(item.enabled?'Activo':'Desactivado'),b);}):[row('No se encontraron aplicaciones en el inicio de tu usuario.')]));}
+const loaders={home:stats,cleanup:network,startup:startupItems,mem:processes,log:history};
+document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{const id=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);$('breadcrumb').textContent=titles[id][0];$('page-title').textContent=titles[id][1];if(loaders[id])loaders[id]().catch(e=>toast(e.message));});
+$('scan').onclick=async()=>{const b=$('scan');b.disabled=true;$('result').textContent='Analizando…';try{const s=await ut.scan();$('result').textContent=`${s.count} archivos temporales de más de 24 h · ${s.mb} MB · ${s.dir}`;}catch(e){toast(e.message);}finally{b.disabled=false;}};
+$('clean').onclick=async()=>{const b=$('clean');b.disabled=true;try{$('result').textContent=(await ut.clean()).message;await stats();}catch(e){toast(e.message);}finally{b.disabled=false;}};
+$('reload').onclick=()=>processes().catch(e=>toast(e.message));
+$('startup-reload').onclick=()=>startupItems().catch(e=>toast(e.message));
+$('export').onclick=async()=>{try{toast((await ut.export()).message);}catch(e){toast(e.message);}};
+$('cancel').onclick=()=>ut.cancel();$('undo').onclick=()=>execute('Deshacer último cambio',ut.undo);$('restore').onclick=()=>execute('Restaurar ajustes guardados',ut.restore);
+const anim=$('anim');try{const saved=localStorage.getItem('anim');anim.checked=saved===null?!matchMedia('(prefers-reduced-motion: reduce)').matches:saved==='1';}catch{}function motion(){document.body.classList.toggle('no-motion',!anim.checked);}anim.onchange=()=>{try{localStorage.setItem('anim',anim.checked?'1':'0');}catch{}motion();};motion();
+document.addEventListener('click',event=>{
+  if(document.body.classList.contains('no-motion'))return;
+  const ripple=document.createElement('span');
+  ripple.className='click-ripple';
+  ripple.style.left=event.clientX+'px';
+  ripple.style.top=event.clientY+'px';
+  document.body.append(ripple);
+  ripple.addEventListener('animationend',()=>ripple.remove(),{once:true});
+  if(event.target.closest('.tweak')){const tweak=event.target.closest('.tweak');tweak.classList.remove('clicked');void tweak.offsetWidth;tweak.classList.add('clicked');tweak.addEventListener('animationend',()=>tweak.classList.remove('clicked'),{once:true});}
+});
+stats().catch(e=>toast(e.message));setInterval(()=>{if(!$('home').hidden)stats().catch(()=>{});},3000);
