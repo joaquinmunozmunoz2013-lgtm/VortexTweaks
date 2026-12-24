@@ -20,13 +20,17 @@ else{
   setInterval(checkCleanup,60*60*1000);
 
   // Lo que más mueve los FPS lo decide Windows: se abre su pantalla y el usuario elige allí.
-  const fps=document.createElement('div');
-  fps.className='card info';
-  fps.innerHTML='<h3>FPS: ajustes de Windows</h3><p class="muted">Se cambian en Windows. «Integridad de memoria» protege contra programas maliciosos: desactivarla puede dar más FPS, pero deja el PC menos protegido.</p><div class="actions"><button type="button" data-tool="graphics">Gráfica por juego y programación de GPU</button><button type="button" data-tool="refresh">Frecuencia de la pantalla</button><button type="button" data-tool="coreisolation">Integridad de memoria</button></div>';
-  fps.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
-    try{window.toast((await window.ut.openTool(button.dataset.tool)).message);}catch(error){window.toast(error.message);}
-  });
-  document.getElementById('gaming').append(fps);
+  const toolCard=(view,html)=>{
+    const card=document.createElement('div');
+    card.className='card info';
+    card.innerHTML=html;
+    card.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
+      try{window.toast((await window.ut.openTool(button.dataset.tool)).message);}catch(error){window.toast(error.message);}
+    });
+    document.getElementById(view).append(card);
+  };
+  toolCard('network','<h3>Red: ajustes de Windows</h3><p class="muted">Abren la pantalla de Windows correspondiente.</p><div class="actions"><button type="button" data-tool="netstatus">Estado de la red</button><button type="button" data-tool="wifisettings">Redes Wi-Fi</button><button type="button" data-tool="datausage">Consumo de datos</button><button type="button" data-tool="proxy">Proxy</button><button type="button" data-tool="firewall">Firewall</button></div>');
+  toolCard('gaming','<h3>FPS: ajustes de Windows</h3><p class="muted">Se cambian en Windows. «Integridad de memoria» protege contra programas maliciosos: desactivarla puede dar más FPS, pero deja el PC menos protegido.</p><div class="actions"><button type="button" data-tool="graphics">Gráfica por juego y programación de GPU</button><button type="button" data-tool="refresh">Frecuencia de la pantalla</button><button type="button" data-tool="coreisolation">Integridad de memoria</button></div>');
 
   const games=document.createElement('div');
   games.className='card info';

@@ -1021,9 +1021,9 @@ function ensureExtraTools(){
   };
   const networkPanel=document.createElement('div');
   networkPanel.className='card info';
-  networkPanel.innerHTML='<h3>Diagnóstico de red</h3><p class="muted">Comprueba conexión TCP, resolución DNS y velocidad de enlace de los adaptadores.</p><div class="actions" id="network-diagnosis-actions"></div><ul id="network-diagnosis-results" aria-live="polite"></ul>';
+  networkPanel.innerHTML='<h3>Diagnóstico de red</h3><p class="muted">Wi-Fi, velocidad, pérdida de paquetes y DNS. Las pruebas de internet usan Cloudflare.</p><div class="actions" id="network-diagnosis-actions"></div><ul id="network-diagnosis-results" aria-live="polite"></ul>';
   $('network').append(networkPanel);
-  for(const [kind,label] of [['latency','Medir estabilidad TCP'],['dns','Comprobar DNS'],['dnscompare','Comparar servidores DNS'],['adapters','Velocidad de adaptadores'],['traffic','Tráfico y errores de red'],['connections','Conexiones TCP por estado'],['apps','Apps que usan la red']]){
+  for(const [kind,label] of [['latency','Medir estabilidad TCP'],['dns','Comprobar DNS'],['dnscompare','Comparar servidores DNS'],['adapters','Velocidad de adaptadores'],['traffic','Tráfico y errores de red'],['connections','Conexiones TCP por estado'],['apps','Apps que usan la red'],['details','Datos de mi conexión'],['wifi','Señal Wi-Fi'],['loss','Pérdida de paquetes'],['live','Uso de red ahora'],['speed','Test de velocidad (usa 30 MB)'],['publicip','Ver mi IP pública']]){
     const button=document.createElement('button');button.textContent=label;
     button.onclick=async()=>{
       button.disabled=true;$('network-diagnosis-results').replaceChildren(row('Consultando…'));

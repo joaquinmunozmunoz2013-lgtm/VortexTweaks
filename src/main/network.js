@@ -14,7 +14,7 @@ exports.info=async(options={})=>({
 });
 exports.flush=()=>run('ipconfig',['/flushdns'],{windowsHide:true}).then(()=>true,()=>false);
 // Compara cuánto tarda cada DNS público en responder. Solo mide: no cambia la configuración.
-const DNS_SERVERS=[['Cloudflare','1.1.1.1'],['Google','8.8.8.8'],['Quad9','9.9.9.9']];
+const DNS_SERVERS=[['Cloudflare','1.1.1.1'],['Google','8.8.8.8'],['Quad9','9.9.9.9'],['OpenDNS','208.67.222.222'],['AdGuard','94.140.14.14']];
 const queryDns=async ip=>{
   const resolver=new dns.promises.Resolver({timeout:2000,tries:1});
   resolver.setServers([ip]);
@@ -91,5 +91,5 @@ exports.diagnostics=async (kind,options={})=>{
     if(kind==='connections')return entries.length?entries.map(item=>item.Name+': '+item.Count):['Sin conexiones TCP registradas.'];
     return entries.length?entries.map((item,index)=>'Adaptador '+(index+1)+' · Recibido: '+(item.ReceivedBytes/1048576).toFixed(1)+' MiB · Enviado: '+(item.SentBytes/1048576).toFixed(1)+' MiB · Errores: '+(Number(item.ReceivedPacketErrors||0)+Number(item.OutboundPacketErrors||0))):['Sin estadísticas de adaptadores disponibles.'];
   }
-  throw new Error('Diagnóstico no permitido.');
+  return require('./netTools').netTool(kind,options);
 };
