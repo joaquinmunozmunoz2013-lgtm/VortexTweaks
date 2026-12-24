@@ -362,3 +362,10 @@ html[data-theme] :is(.card,.installed-app-card,.settings-panel){border-radius:14
 html[data-theme] :is(.card,.installed-app-card){padding:18px}
 :root[data-theme] body :is(.tweak-detail,.impact,.nav-label,.sidebar-foot,.dashboard-action-group>small,.profile-section-title>span){font-size:12px}
 :root[data-theme] body .tweak p{font-size:14px}
+
+/* Fondo animado: dos nubes del color de acento (solo transform, barato). Se apaga con body.no-motion, que sigue la preferencia de Windows salvo que el usuario la cambie. */
+html[data-theme] .ambient{overflow:hidden}
+html[data-theme] .ambient::before,html[data-theme] .ambient::after{content:"";display:block;position:absolute;width:75vmax;height:55vmax;border:0;border-radius:50%;box-shadow:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 36%,transparent),transparent)}
+html[data-theme] .ambient::before{top:-22vmax;right:-20vmax;left:auto;bottom:auto;animation:nimbo 26s ease-in-out infinite alternate}
+html[data-theme] .ambient::after{bottom:-26vmax;left:-12vmax;top:auto;right:auto;opacity:.75;animation:nimbo 34s ease-in-out -12s infinite alternate-reverse}
+@keyframes nimbo{from{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-12vw,9vh,0) scale(1.18)}to{transform:translate3d(7vw,16vh,0) scale(.92)}}
