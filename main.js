@@ -3,6 +3,7 @@ const path=require('path'),fs=require('fs'),crypto=require('crypto');
 const {execFile}=require('child_process');
 const sys=require('./src/main/systemInfo'),cleaner=require('./src/main/cleaner'),memory=require('./src/main/memory'),net=require('./src/main/network'),logger=require('./src/main/logger');
 const startup=require('./src/main/startup');
+const backups=require('./src/main/backups');
 const ram=require('./src/main/ram');
 const appOptimizer=require('./src/main/appOptimizer');
 const installedApps=require('./src/main/apps');
@@ -176,12 +177,7 @@ const automaticBackupPath = () => path.join(app.getPath('userData'),'auto-backup
 const backupFolder = () => path.join(app.getPath('userData'),'backups');
 
 function saveAutomaticBackup(){
-  const file = automaticBackupPath();
-  const data=JSON.stringify({app:'VortexTweaks',version:app.getVersion(),...tw.exportBackup()},null,2);
-  fs.mkdirSync(backupFolder(),{recursive:true});
-  fs.writeFileSync(path.join(backupFolder(),Date.now()+'-'+crypto.randomUUID()+'.json'),data,{flag:'wx'});
-  fs.writeFileSync(file+'.tmp',data);
-  fs.renameSync(file+'.tmp',file);
+  backups.save(backupFolder(),automaticBackupPath(),{app:'VortexTweaks',version:app.getVersion(),...tw.exportBackup()});
 }
 
 async function updateGaming(){
@@ -229,13 +225,7 @@ async function revert(all){
   return {results};
 }
 Object.assign(ops,{
-  listBackups:()=>{
-    if(!fs.existsSync(backupFolder())) return [];
-    return fs.readdirSync(backupFolder(),{withFileTypes:true}).filter(entry=>entry.isFile()&&/^\d+-[a-f0-9-]+\.json$/i.test(entry.name)).map(entry=>{
-      const data=JSON.parse(fs.readFileSync(path.join(backupFolder(),entry.name),'utf8'));
-      return {id:entry.name,date:data.createdAt,count:data.activeTweaks?.length||0};
-    }).sort((a,b)=>b.date.localeCompare(a.date));
-  },
+  listBackups:()=>backups.list(backupFolder()),
   exportSavedBackup:async id=>{
     if(typeof id!=='string'||!/^\d+-[a-f0-9-]+\.json$/i.test(id)) throw new Error('Copia no válida');
     const file=path.join(backupFolder(),id);
