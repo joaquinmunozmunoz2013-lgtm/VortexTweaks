@@ -1092,3 +1092,18 @@ document.addEventListener('visibilitychange',refreshWindowVisibility);
 
 
 
+
+// Atajos: Ctrl+K busca, Ctrl+1 a Ctrl+7 cambia de pantalla. Ninguno aplica ajustes, para evitar cambios por accidente.
+const navButtons=[...document.querySelectorAll('button[data-v]')];
+navButtons.forEach((button,index)=>{button.title+=' (Ctrl+'+(index+1)+')';});
+document.addEventListener('keydown',event=>{
+  if(!event.ctrlKey||event.altKey||event.shiftKey||document.body.classList.contains('auth-mode'))return;
+  if(event.key.toLowerCase()==='k'){
+    event.preventDefault();
+    document.querySelector('[data-v=home]')?.click();
+    document.querySelector('input[placeholder^="Buscar cualquier"]')?.focus();
+    return;
+  }
+  const target=navButtons[Number(event.key)-1];
+  if(target){event.preventDefault();target.click();}
+});
