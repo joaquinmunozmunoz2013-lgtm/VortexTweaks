@@ -64,3 +64,22 @@ if(restoreButton)restoreButton.onclick=async()=>{
   catch(error){status.textContent=error.message;}
   finally{restoreButton.disabled=false;}
 };
+
+// Informe para pedir ayuda. No incluye stats.info: lleva el nombre del equipo.
+function buildReport(stats,version,active){
+  const c=stats.components;
+  return ['NimboTweaks '+version,'CPU: '+c.cpu+' ('+c.cores+' hilos), uso '+stats.cpu+' %','RAM: '+c.ramGB+' GB, uso '+stats.ram+' %',
+    'GPU: '+c.gpu,'Disco libre: '+stats.freeGB+' GB','Encendido: '+stats.uptimeH+' h','Sistema: '+c.platform+' '+c.arch,
+    'Activos: '+(active.length?active.join(', '):'ninguno')].join('\n');
+}
+const reportButton=document.getElementById('settings-report');
+if(reportButton)reportButton.onclick=async()=>{
+  const status=document.getElementById('settings-report-status');
+  reportButton.disabled=true;
+  try{
+    const [stats,catalog,state]=await Promise.all([window.ut.stats(),window.ut.catalog(),window.ut.profileState()]);
+    await navigator.clipboard.writeText(buildReport(stats,catalog.version,state.active));
+    status.textContent='Informe copiado. Pégalo con Ctrl + V.';
+  }catch(error){status.textContent='No se pudo copiar: '+error.message;}
+  finally{reportButton.disabled=false;}
+};
