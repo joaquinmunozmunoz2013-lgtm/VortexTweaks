@@ -95,6 +95,18 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0}
 .top.show{opacity:1;pointer-events:auto}
 section{scroll-margin-top:40px}
 @media(max-width:640px){.button{display:block;margin:10px 0}.frame{margin-top:28px}}
+/* Portada con vórtice */
+.hero{position:relative;isolation:isolate}
+.vortex{position:absolute;z-index:-1;left:50%;top:-190px;width:min(760px,100%);aspect-ratio:1;translate:-50% 0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#4fd8ff00 0 18deg,#4fd8ffcc 30deg,#b49affdd 42deg,#4fd8ff00 60deg);-webkit-mask-image:radial-gradient(circle,transparent 12%,#000 24%,transparent 68%);mask-image:radial-gradient(circle,transparent 12%,#000 24%,transparent 68%);animation:spin 14s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.js .hero .frame.in,.hero .frame{transform:perspective(1400px) rotateX(14deg);transition:transform .6s,opacity .7s}
+.hero .frame.in{opacity:1}
+.js .hero .frame.in:hover,.hero .frame:hover{transform:perspective(1400px) rotateX(0) scale(1.02)}
+.ticker{overflow:hidden;margin-top:56px;padding:16px 0;border-block:1px solid var(--line);background:#111a2b99;white-space:nowrap}
+.ticker div{display:inline-block;animation:ticker 22s linear infinite}
+.ticker span{font-weight:700;font-size:20px;padding:0 26px;color:var(--blue)}
+.ticker span:nth-child(even){color:var(--violet)}
+@keyframes ticker{to{transform:translateX(-50%)}}
 </style>
 </head>
 <body>
@@ -116,6 +128,7 @@ section{scroll-margin-top:40px}
 
 <main>
   <header class="hero">
+    <div class="vortex" aria-hidden="true"></div>
     <img class="logo" src="icon.png" alt="Logo de VortexTweaks">
     <h1>Vortex<span>Tweaks</span></h1>
     <p class="lead">Optimizador gratuito para Windows 10 y 11. Ajustes explicados uno por uno, con la opción de volver atrás.</p>
@@ -123,6 +136,8 @@ section{scroll-margin-top:40px}
     <a class="button alt" href="https://github.com/joaquinmunozmunoz2013-lgtm/VortexTweaks">Ver el código</a>
     <div class="frame reveal"><div class="bar"><i></i><i></i><i></i></div><img src="img/home.jpg" width="1600" height="530" alt="Panel de inicio de VortexTweaks con uso de CPU, memoria y disco"></div>
   </header>
+
+  <div class="ticker" aria-hidden="true"><div><span>✦ Gaming</span><span>✦ Limpieza</span><span>✦ Red y Wi-Fi</span><span>✦ Inicio de Windows</span><span>✦ Privacidad</span><span>✦ Energía</span><span>✦ Gaming</span><span>✦ Limpieza</span><span>✦ Red y Wi-Fi</span><span>✦ Inicio de Windows</span><span>✦ Privacidad</span><span>✦ Energía</span></div></div>
 
   <section id="pantallas" class="gallery reveal">
     <h2>Así se ve</h2>
