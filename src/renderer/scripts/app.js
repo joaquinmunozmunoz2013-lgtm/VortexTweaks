@@ -129,7 +129,11 @@ const profileDescriptions={
   'Perfil Ahorro de energía':'Ahorro de energía, estado mínimo de CPU, suspensión y ahorro Wi-Fi en batería.',
   'Perfil Privacidad':'Menos sugerencias, publicidad y grabación de fondo.',
   'Perfil Limpieza segura':'Temporales antiguos y caché DNS.',
-  'Perfil Notebook seguro':'Plan equilibrado y cambios conservadores para cuidar batería, audio y conectividad.'
+  'Perfil Notebook seguro':'Plan equilibrado y cambios conservadores para cuidar batería, audio y conectividad.',
+  'Perfil Capturas sin audio':'Clips sin sonido ni cursor y menos avisos de Game Bar.',
+  'Perfil Escritorio':'Explorador y barra de tareas más prácticos.',
+  'Perfil Red':'DNS, Wi-Fi y consulta de red.',
+  'Perfil Limpieza selectiva':'Conserva registros, instaladores y comprimidos, y quita anuncios de Windows.'
 };
 const featuredProfiles=['Perfil Gaming','Perfil Streaming','Perfil Notebook seguro'];
 const extraCategories={
@@ -363,7 +367,7 @@ function createTweakToolbar(id){
 
 ut.catalog().then(async catalog=>{
   $('app-version').textContent='v'+catalog.version;
-  for(const name of featuredProfiles.filter(name=>catalog.profiles.includes(name))){
+  for(const name of new Set([...featuredProfiles.filter(name=>catalog.profiles.includes(name)),...catalog.profiles])){
     const profile=card(name,profileDescriptions[name]||'',profileIcon(name),true,catalog.impacts?.[name]);
     const actions=catalog.profileActions?.[name];
     const preview=document.createElement('details');
@@ -414,15 +418,15 @@ ut.catalog().then(async catalog=>{
         list.replaceChildren(...results.map(({label,state})=>row(states[state]+' · '+label)));
       }catch{summary.textContent=`Ver acciones incluidas (${actions?.length??0}) · sin vista previa`;}
     });
-    profile.querySelector('.power-switch').onclick=async()=>{
+    // Los perfiles de una sola acción no tienen interruptor: se quita "Ejecutar" para que pasen por la vista previa.
+    profile.querySelector('.action-once')?.remove();
+    const power=profile.querySelector('.power-switch');
+    if(power)power.onclick=async()=>{
       if((await ut.profileState()).active.includes(name))await execute(name,()=>ut.toggleProfile(name),false);
       else start.click();
     };
     if(!Array.isArray(actions)||!actions.length){
-      start.disabled=true;
-      start.dataset.unavailable='true';
-      profile.querySelector('.power-switch').disabled=true;
-      profile.querySelector('.power-switch').dataset.unavailable='true';
+      for(const control of [start,power].filter(Boolean)){control.disabled=true;control.dataset.unavailable='true';}
     }
     profile.querySelector('.tweak-footer').prepend(start);
     $('profile-grid').append(profile);
