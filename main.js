@@ -70,6 +70,17 @@ const authLogin=({password})=>{const data=authRead();if(!data)throw new Error('P
 
 // Lista blanca: la interfaz solo puede pedir estas operaciones
 const ops={
+  scanCaches:()=>require('./src/main/caches').scan(),
+  cleanCaches:async ids=>{
+    const caches=require('./src/main/caches'),mb=bytes=>(bytes/1e6).toFixed(1)+' MB';
+    const list=(await caches.scan()).filter(c=>Array.isArray(ids)&&ids.includes(c.id));
+    if(!list.length)return {message:'No hay nada que borrar.'};
+    const {response}=await dialog.showMessageBox(win,{type:'warning',buttons:['Cancelar','Borrar'],defaultId:0,cancelId:0,message:'¿Borrar estas cachés?',detail:list.map(c=>c.name+' · '+mb(c.bytes)).join('\n')+'\n\nNo se puede deshacer. Los programas las vuelven a crear. Ciérralos antes para borrar más.'});
+    if(response!==1)return {message:'Cancelado.'};
+    const result=await caches.clean(list.map(c=>c.id));
+    logger.add('Limpiar cachés',mb(result.bytes)+' liberados');
+    return {message:mb(result.bytes)+' liberados'+(result.failed?' · '+result.failed+' archivos en uso se quedaron':'')+'.'};
+  },
   pcStatus:async()=>{
     const os=require('os');
     return {

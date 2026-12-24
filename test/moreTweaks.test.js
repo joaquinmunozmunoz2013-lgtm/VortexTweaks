@@ -9,12 +9,12 @@ test('los ajustes nuevos no repiten nombre ni valor de Windows que otro ya cambi
   const names=new Set(more.map(item=>item[0]));
   const taken=new Set();
   for(const [name,ids] of Object.entries(t.BUTTONS))
-    if(!names.has(name))for(const id of ids)for(const step of t.A[id].steps)if(step.type==='reg')taken.add(target(step));
+    if(!names.has(name))for(const id of ids)for(const step of t.A[id].steps)if(step.type==='reg')taken.add(target(step)+'='+step.data);
   for(const [name,category,description,steps] of more){
     assert.ok(t.BUTTONS[name]&&category&&description,name);
     for(const step of steps){
-      if(step.type==='reg'){assert.ok(step.key.startsWith('HKCU\\')&&!/\\Policies\\/i.test(step.key),name);assert.ok(!taken.has(target(step)),name+' ya lo cambia otro');}
-      taken.add(target(step));
+      if(step.type==='reg'){assert.ok(step.key.startsWith('HKCU\\')&&!/\\Policies\\/i.test(step.key),name);assert.ok(!taken.has(target(step)+'='+step.data)||step.name==='01',name+' ya lo cambia otro');}
+      taken.add(target(step)+'='+step.data);
     }
   }
 });

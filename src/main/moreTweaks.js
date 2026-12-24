@@ -13,6 +13,9 @@ const pw=(subgroup,setting,mode,data)=>({type:'powerSetting',subgroup,setting,mo
 const off=(name,category,description,key,value,profiles)=>[name,category,description,[dw(key,value,0)],profiles];
 const on=(name,category,description,key,value,data=1,profiles)=>[name,category,description,[dw(key,value,data)],profiles];
 
+const SENSE=CV+'StorageSense\\Parameters\\StoragePolicy';
+const denied=(name,capability,description)=>[name,'network',description,[sz(CV+'CapabilityAccessManager\\ConsentStore\\'+capability,'Value','Deny')]];
+
 module.exports=[
   // Juegos, teclado y sonido
   ['Sin atajo de Teclas especiales','gaming','Pulsar Shift cinco veces ya no abre el aviso. No lo actives si usas Teclas especiales. Se aplica al volver a iniciar sesión.',[sz(ACCESS+'StickyKeys','Flags','2')],['Gaming']],
@@ -117,5 +120,22 @@ module.exports=[
   ['Desactivar Copilot de Windows','privacy','Marca Copilot y el chat de Bing como no disponibles para tu usuario.',[dw(MS+'Windows\\Shell\\Copilot','IsCopilotAvailable',0),dw(MS+'Windows\\Shell\\Copilot\\BingChat','IsUserEligible',0)],['Privacidad']],
   off('Sin Copilot en Word','privacy','Apaga Copilot en Word, si tienes Office.',MS+'Office\\16.0\\Word\\Options','EnableCopilot'),
   off('Sin Copilot en Excel','privacy','Apaga Copilot en Excel, si tienes Office.',MS+'Office\\16.0\\Excel\\Options','EnableCopilot'),
-  off('Sin Copilot en OneNote','privacy','Apaga Copilot en OneNote, si tienes Office.',MS+'Office\\16.0\\OneNote\\Options\\Other','EnableCopilot')
+  off('Sin Copilot en OneNote','privacy','Apaga Copilot en OneNote, si tienes Office.',MS+'Office\\16.0\\OneNote\\Options\\Other','EnableCopilot'),
+
+  // Red: permisos de las apps de la Microsoft Store (Configuración > Privacidad)
+  denied('Apps sin control de radios','radios','Las apps de la Store no pueden encender ni apagar Wi-Fi o Bluetooth.'),
+  denied('Apps sin datos de Wi-Fi','wifiData','Las apps de la Store no leen información de tus redes Wi-Fi.'),
+  denied('Apps sin Wi-Fi Direct','wiFiDirect','Las apps de la Store no se conectan directamente a otros equipos.'),
+  denied('Apps sin sincronizar por Bluetooth','bluetoothSync','Las apps de la Store no sincronizan con dispositivos Bluetooth.'),
+  denied('Apps sin datos móviles','cellularData','Las apps de la Store no usan la conexión móvil.'),
+  denied('Apps sin hacer llamadas','phoneCall','Las apps de la Store no pueden iniciar llamadas.'),
+  ['Sin red durante la suspensión en batería','network','Ahorra batería mientras duerme. No llegarán avisos ni descargas. Solo en equipos con suspensión moderna.',[pw('fea3413e-7e05-4911-9a71-700331f1c294','f15576e8-98b7-4186-b944-eafa664402d9','dc',0)]],
+  ['Sin red durante la suspensión conectado','network','El equipo dormido deja de usar la red aunque tenga cargador. Solo en equipos con suspensión moderna.',[pw('fea3413e-7e05-4911-9a71-700331f1c294','f15576e8-98b7-4186-b944-eafa664402d9','ac',0)]],
+  ['No suspender al compartir multimedia','network','Si otro equipo está viendo tu contenido por la red, este no se suspende.',[pw('9596fb26-9850-41fd-ac3e-f7c3c00afd4b','03680956-93bc-4294-bba6-4e0f09bb717f','ac',1)]],
+
+  // Limpieza automática (Sensor de almacenamiento). Lo que borre Windows no se recupera.
+  ['Sensor: borrar temporales solo','cleanup','Windows borra por su cuenta temporales que las apps no usan. Lo borrado no se recupera.',[dw(SENSE,'01',1),dw(SENSE,'04',1)]],
+  ['Sensor: vaciar papelera tras 30 días','cleanup','Windows borra para siempre lo que lleve 30 días en la papelera.',[dw(SENSE,'01',1),dw(SENSE,'08',1),dw(SENSE,'256',30)]],
+  ['Sensor: limpiar cada semana','cleanup','El Sensor de almacenamiento pasa una vez a la semana.',[dw(SENSE,'01',1),dw(SENSE,'2048',7)]],
+  ['Sensor: limpiar cada mes','cleanup','El Sensor de almacenamiento pasa una vez al mes.',[dw(SENSE,'01',1),dw(SENSE,'2048',30)]]
 ];

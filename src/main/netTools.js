@@ -60,8 +60,57 @@ async function upload(){
   return {bytes:body.length,ms:Date.now()-start};
 }
 
-const EXTERNAL=['loss','speed','publicip'];
+const SERVICES=[['Google','www.google.com'],['YouTube','www.youtube.com'],['Discord','discord.com'],['Steam','store.steampowered.com'],['Epic Games','store.epicgames.com'],['Riot','auth.riotgames.com']];
+const connectTime=host=>new Promise(resolve=>{
+  const start=Date.now(),socket=require('net').connect(443,host);
+  const end=value=>{socket.destroy();resolve(value);};
+  socket.setTimeout(4000,()=>end(null));socket.on('connect',()=>end(Date.now()-start));socket.on('error',()=>end(null));
+});
+const cmd=async command=>(await run('cmd.exe',['/d','/c','chcp 65001>nul & '+command],{windowsHide:true,timeout:40000})).stdout;
+const matches=(text,regex)=>[...text.matchAll(regex)].map(match=>match.slice(1));
+
+function parseArp(text){
+  return matches(text,/^\s*((?:\d{1,3}\.){3}\d{1,3})\s+([\da-f]{2}(?:-[\da-f]{2}){5})/gim)
+    .filter(([ip,mac])=>!/^(22[4-9]|23\d|255)\./.test(ip)&&!ip.endsWith('.255')&&mac.toLowerCase()!=='ff-ff-ff-ff-ff-ff')
+    .map(([ip,mac])=>ip+' · '+mac);
+}
+const parseProfiles=text=>matches(text,/^\s*(?:Perfil de todos los usuarios|All User Profile)\s*:\s*(.+?)\s*$/gim).map(([name])=>name);
+function parseChannels(text){
+  const count=new Map();
+  for(const [channel] of matches(text,/^\s*(?:Canal|Channel)\s*:\s*(\d+)/gim))count.set(Number(channel),(count.get(Number(channel))||0)+1);
+  return [...count].sort((a,b)=>a[0]-b[0]).map(([channel,n])=>'Canal '+channel+': '+n+(n===1?' red':' redes'));
+}
+const parseHosts=text=>text.split(/\r?\n/).map(line=>line.replace(/#.*/,'').trim()).filter(Boolean);
+const PORTS_SCRIPT="Get-NetTCPConnection -State Listen -ErrorAction Stop | Where-Object { $_.LocalAddress -notin '127.0.0.1','::1' } | Sort-Object LocalPort -Unique | ForEach-Object { [pscustomobject]@{port=$_.LocalPort;name=(Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName} } | ConvertTo-Json -Compress";
+
+const EXTERNAL=['loss','speed','publicip','services','route'];
 const tools={
+  services:async()=>(await Promise.all(SERVICES.map(async([name,host])=>[name,await connectTime(host)]))).map(([name,ms])=>name+': '+(ms===null?'sin respuesta':ms+' ms')),
+  route:async()=>{
+    const hops=(await cmd('tracert -d -h 15 -w 700 1.1.1.1')).split(/\r?\n/).map(line=>line.trim()).filter(line=>/^\d+\s/.test(line));
+    return hops.length?hops.map(line=>'Salto '+line.replace(/\s+/g,' ')):['No se pudo trazar la ruta.'];
+  },
+  neighbors:async()=>{
+    const list=parseArp(await cmd('arp -a'));
+    return list.length?['Equipos que este PC ha visto hace poco (incluye el router):',...list]:['No hay equipos en la lista.'];
+  },
+  ports:async()=>{
+    const list=one(JSON.parse(await ps(PORTS_SCRIPT,30000)||'[]'));
+    return list.length?['Puertos que aceptan conexiones desde la red (el firewall puede bloquearlos):',...list.slice(0,30).map(p=>p.port+' · '+(p.name||'proceso protegido'))]:['Ningún puerto abierto hacia la red.'];
+  },
+  hosts:async()=>{
+    const file=require('path').join(process.env.SystemRoot||'C:\\Windows','System32','drivers','etc','hosts');
+    const list=parseHosts(await require('fs/promises').readFile(file,'utf8'));
+    return list.length?['Redirecciones manuales en el archivo hosts:',...list.slice(0,30)]:['El archivo hosts no tiene redirecciones. Es lo normal.'];
+  },
+  saved:async()=>{
+    try{const list=parseProfiles(await cmd('netsh wlan show profiles'));return list.length?['Redes Wi-Fi guardadas ('+list.length+'):',...list]:['No hay redes Wi-Fi guardadas.'];}
+    catch{return ['Windows no permitió leer las redes guardadas, o el equipo no tiene Wi-Fi.'];}
+  },
+  channels:async()=>{
+    try{const list=parseChannels(await cmd('netsh wlan show networks mode=bssid'));return list.length?[...list,'Menos redes en tu canal suele significar menos interferencias.']:['No se vieron redes Wi-Fi cercanas.'];}
+    catch{return ['Windows no permitió buscar redes. En Windows 11 puede hacer falta activar Ubicación.'];}
+  },
   wifi:async()=>{
     try{return parseWifi((await run('cmd.exe',['/d','/c','chcp 65001>nul & netsh wlan show interfaces'],{windowsHide:true,timeout:10000})).stdout);}
     catch{return ['Windows no permitió leer el Wi-Fi. En Windows 11 puede hacer falta activar Ubicación.'];}
@@ -91,4 +140,4 @@ async function netTool(kind,options={}){
   if(options.LocalNetwork&&EXTERNAL.includes(kind))return ['Desactivado: tienes activa «Consulta de red local».'];
   return tools[kind]();
 }
-module.exports={netTool,parseWifi,summarizeLoss};
+module.exports={netTool,parseWifi,summarizeLoss,parseArp,parseProfiles,parseChannels,parseHosts};

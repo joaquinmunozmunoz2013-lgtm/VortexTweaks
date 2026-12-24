@@ -22,3 +22,11 @@ test('con consulta local no sale a internet y rechaza nombres desconocidos',asyn
   for(const kind of ['loss','speed','publicip'])assert.match((await netTool(kind,{LocalNetwork:true}))[0],/Desactivado/);
   await assert.rejects(netTool('toString'),/no permitido/);
 });
+
+test('lee equipos, redes guardadas, canales y hosts',()=>{
+  const {parseArp,parseProfiles,parseChannels,parseHosts}=require('../src/main/netTools');
+  assert.deepStrictEqual(parseArp('  192.168.1.1     aa-bb-cc-dd-ee-ff     dinámico\r\n  192.168.1.255   ff-ff-ff-ff-ff-ff     estático\r\n  224.0.0.22      01-00-5e-00-00-16     estático'),['192.168.1.1 · aa-bb-cc-dd-ee-ff']);
+  assert.deepStrictEqual(parseProfiles('    Perfil de todos los usuarios     : Casa\r\n    All User Profile     : Work \r\n'),['Casa','Work']);
+  assert.deepStrictEqual(parseChannels('  Canal : 6\r\n  Canal : 36\r\n  Channel : 6'),['Canal 6: 2 redes','Canal 36: 1 red']);
+  assert.deepStrictEqual(parseHosts('# comentario\r\n\r\n127.0.0.1 x # nota'),['127.0.0.1 x']);
+});
