@@ -32,6 +32,18 @@ async function compareDns(query=queryDns){
   return results.map(r=>r.name+' ('+r.ip+'): '+(r.ms===null?'sin respuesta':r.ms+' ms de media'));
 }
 exports.compareDns=compareDns;
+// Cuenta conexiones abiertas por programa (no mide velocidad). Varios procesos del mismo programa se suman.
+function summarizeApps(json){
+  const totals=new Map();
+  for(const item of [].concat(JSON.parse(json.trim()||'[]'))){
+    const name=item.name||'Proceso protegido';
+    totals.set(name,(totals.get(name)||0)+item.count);
+  }
+  if(!totals.size)return ['Ningún programa tiene conexiones abiertas fuera de este equipo.'];
+  return [...totals].sort((a,b)=>b[1]-a[1]).slice(0,15).map(([name,count])=>name+': '+count+(count===1?' conexión':' conexiones'));
+}
+exports.summarizeApps=summarizeApps;
+const APPS_SCRIPT="Get-NetTCPConnection -ErrorAction Stop | Where-Object { $_.State -eq 'Established' -and $_.RemoteAddress -notin '127.0.0.1','::1' } | Group-Object OwningProcess | ForEach-Object { [pscustomobject]@{name=(Get-Process -Id $_.Name -ErrorAction SilentlyContinue).ProcessName;count=$_.Count} } | ConvertTo-Json -Compress";
 exports.diagnostics=async (kind,options={})=>{
   if(kind==='dnscompare'){
     if(options.LocalNetwork)return ['Desactivado: tienes activa «Consulta de red local».'];
@@ -64,6 +76,10 @@ exports.diagnostics=async (kind,options={})=>{
     const result=await run('powershell.exe',['-NoProfile','-NonInteractive','-Command',"Get-NetAdapter | Where-Object Status -eq 'Up' | Select-Object -ExpandProperty LinkSpeed"],{windowsHide:true,timeout:10000});
     const speeds=result.stdout.trim().split(/\r?\n/).filter(Boolean);
     return speeds.length?speeds.map((speed,index)=>'Adaptador activo '+(index+1)+': '+speed):['No se detectaron adaptadores activos.'];
+  }
+  if(kind==='apps'){
+    const result=await run('powershell.exe',['-NoProfile','-NonInteractive','-Command',APPS_SCRIPT],{windowsHide:true,timeout:20000});
+    return summarizeApps(result.stdout);
   }
   if(kind==='traffic'||kind==='connections'){
     const script=kind==='traffic'
