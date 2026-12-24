@@ -205,6 +205,10 @@ const newTweaks={
   "Suspender tras 1 hora conectado":["performance","","Suspende el equipo tras una hora sin actividad cuando está conectado a corriente. Guardá el trabajo antes de dejarlo sin supervisión."]
 };
 Object.assign(newTweaks,{
+  'Impulso de CPU al máximo conectado':['gaming','','Deja que el procesador suba de frecuencia sin reservas. Si tu PC ya usa Alto rendimiento, no notarás cambio.'],
+  'Sin estacionar núcleos conectado':['gaming','','Mantiene todos los núcleos despiertos; puede reducir tirones en equipos con plan Equilibrado.'],
+  'PCI Express sin ahorro conectado':['gaming','','La tarjeta gráfica no baja su enlace para ahorrar. Gasta algo más de energía.'],
+  'Refrigeración activa conectado':['gaming','','Sube el ventilador antes de frenar el procesador. Puede hacer más ruido.'],
   'Sin reconocimiento de voz en línea':['privacy','','Apaga el reconocimiento de voz en la nube. El dictado en línea puede dejar de funcionar.'],
   'No enviar datos de escritura':['privacy','','Evita que Windows envíe datos sobre cómo escribes para mejorar el teclado.'],
   'Sin diccionario personal de escritura':['privacy','','Windows deja de aprender de tu texto, tu letra y tus contactos.'],

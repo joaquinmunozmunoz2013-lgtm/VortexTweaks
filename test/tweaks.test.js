@@ -9,14 +9,14 @@ test('ningún ajuste está repetido',()=>{
     seen.set(key,name);
   }
 });
-test('cada perfil tiene de 8 a 10 acciones sin repetir',()=>{for(const [name,ids] of Object.entries(t.PROFILES)){assert.ok(ids.length>=8&&ids.length<=10,name+': '+ids.length);assert.equal(new Set(ids).size,ids.length,name);}});
+test('cada perfil tiene de 8 a 14 acciones sin repetir',()=>{for(const [name,ids] of Object.entries(t.PROFILES)){assert.ok(ids.length>=8&&ids.length<=14,name+': '+ids.length);assert.equal(new Set(ids).size,ids.length,name);}});
 test('aplicar y deshacer recupera el estado original',async()=>{
   const reg=new Map([['AutoGameModeEnabled','0x0']]);let plan='381b4222-f694-41f0-9685-ff5b2060c4f0';
   const settings=new Map(); // "subgrupo|ajuste" -> [corriente, batería]; valor inicial 1
   const run=async(cmd,a)=>{
     if(cmd==='powercfg'){
       if(a[0]==='/setactive')plan=a[1];
-      if(a[0]==='/query'){
+      if(a[0]==='/qh'){
         const values=settings.get(a[2]+'|'+a[3])||[1,1];
         return {stdout:values.map(n=>'0x'+n.toString(16).padStart(8,'0')).join('\r\n')};
       }

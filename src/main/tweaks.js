@@ -199,6 +199,14 @@ additionalSettings.push(...[
   ['scrollbars','Barras de desplazamiento siempre visibles',[dw('HKCU\\Control Panel\\Accessibility','DynamicScrollbars','0x0')]],
   ['batteryPercent','Porcentaje de batería en la barra',[dw(CV+'Explorer\\Advanced','IsBatteryPercentageEnabled','0x1')]]
 ].map(([id,label,steps])=>[id,label,{label,steps},[]]));
+// Energía con efecto posible en FPS (alias de powercfg). El plan Alto rendimiento ya los trae así:
+// solo cambian algo en equipos que se quedan en Equilibrado, como muchos portátiles.
+additionalSettings.push(...[
+  ['cpuBoostAc','Impulso de CPU al máximo conectado','SUB_PROCESSOR','PERFBOOSTMODE',2],
+  ['coresAwakeAc','Sin estacionar núcleos conectado','SUB_PROCESSOR','CPMINCORES',100],
+  ['pcieAc','PCI Express sin ahorro conectado','SUB_PCIEXPRESS','ASPM',0],
+  ['coolingAc','Refrigeración activa conectado','SUB_PROCESSOR','SYSCOOLPOL',1]
+].map(([id,name,subgroup,setting,data])=>[id,name,powerSetting(name,subgroup,setting,'ac',data),['Gaming','Máximo rendimiento']]));
 for(const [id,name,action,profiles] of additionalSettings){
   A[id]=action;
   BUTTONS[name]=[id];
@@ -224,7 +232,8 @@ function create({file,cleaner,net,run=(c,a)=>execFile(c,a,{windowsHide:true})}){
   async function read(s){
     if(s.type==='powerSetting'){
       const scheme=s.scheme||(await read({type:'power'})).data;
-      const out=(await run('powercfg',['/query',scheme,s.subgroup,s.setting])).stdout;
+      // /qh incluye los ajustes ocultos (impulso de CPU, núcleos); /query no los lista.
+      const out=(await run('powercfg',['/qh',scheme,s.subgroup,s.setting])).stdout;
       const values=out.match(/0x[0-9a-f]{8}\b/gi)||[];
       if(values.length<2)throw new Error('Ajuste de energía no disponible en este equipo');
       const data=Number(values.at(s.mode==='ac'?-2:-1));

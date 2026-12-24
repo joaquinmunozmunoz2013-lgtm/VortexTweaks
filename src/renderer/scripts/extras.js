@@ -19,6 +19,15 @@ else{
   setTimeout(checkCleanup,4000);
   setInterval(checkCleanup,60*60*1000);
 
+  // Lo que más mueve los FPS lo decide Windows: se abre su pantalla y el usuario elige allí.
+  const fps=document.createElement('div');
+  fps.className='card info';
+  fps.innerHTML='<h3>FPS: ajustes de Windows</h3><p class="muted">Se cambian en Windows. «Integridad de memoria» protege contra programas maliciosos: desactivarla puede dar más FPS, pero deja el PC menos protegido.</p><div class="actions"><button type="button" data-tool="graphics">Gráfica por juego y programación de GPU</button><button type="button" data-tool="refresh">Frecuencia de la pantalla</button><button type="button" data-tool="coreisolation">Integridad de memoria</button></div>';
+  fps.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
+    try{window.toast((await window.ut.openTool(button.dataset.tool)).message);}catch(error){window.toast(error.message);}
+  });
+  document.getElementById('gaming').append(fps);
+
   const games=document.createElement('div');
   games.className='card info';
   games.innerHTML='<h3>Mis juegos</h3><p class="muted">Juegos instalados de Steam y Epic.</p><div class="actions"><button type="button" id="games-list">Ver juegos instalados</button></div><p id="games-status" role="status"></p><ul id="games-results"></ul>';

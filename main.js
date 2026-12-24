@@ -183,7 +183,7 @@ const ops={
   },
   appCatalog:()=>Object.keys(appOptimizer.apps),
   detectApps:()=>appOptimizer.detect(),
-  openTool:async name=>{const tools={taskmgr:['taskmgr.exe',[]],settings:['cmd.exe',['/c','start','ms-settings:']],control:['control.exe',[]],cleanmgr:['cleanmgr.exe',[]]};if(!tools[name])throw new Error('Herramienta no permitida');return new Promise((resolve,reject)=>execFile(tools[name][0],tools[name][1],{windowsHide:true},e=>e?reject(e):resolve({message:'Herramienta abierta.'})));},
+  openTool:async name=>{const tools={taskmgr:['taskmgr.exe',[]],settings:['cmd.exe',['/c','start','ms-settings:']],control:['control.exe',[]],cleanmgr:['cleanmgr.exe',[]],graphics:['cmd.exe',['/c','start','ms-settings:display-advancedgraphics']],refresh:['cmd.exe',['/c','start','ms-settings:display-advanced']],coreisolation:['cmd.exe',['/c','start','windowsdefender://coreisolation']]};if(!tools[name])throw new Error('Herramienta no permitida');return new Promise((resolve,reject)=>execFile(tools[name][0],tools[name][1],{windowsHide:true},e=>e?reject(e):resolve({message:'Herramienta abierta.'})));},
   optimizeApp:async name=>{const r=await appOptimizer.toggle(name,true);logger.add('Optimizar '+name,r.count?`${r.count} proceso(s)`:'No estaba abierto');return {message:r.count?`${name}: ${r.count} proceso(s) optimizado(s).`:`${name} no está abierto.`};},
   restoreAppPriority:async name=>{const r=await appOptimizer.toggle(name,false);logger.add('Restaurar prioridad '+name,`${r.count} proceso(s)`);return {message:r.count?`${name}: prioridad normal restaurada.`:`${name} no está abierto.`};}
 };
