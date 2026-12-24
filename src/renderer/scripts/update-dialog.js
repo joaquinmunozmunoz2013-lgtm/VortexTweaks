@@ -83,3 +83,21 @@ if(reportButton)reportButton.onclick=async()=>{
   }catch(error){status.textContent='No se pudo copiar: '+error.message;}
   finally{reportButton.disabled=false;}
 };
+// Guía de primer uso: se muestra una sola vez.
+function showGuide(){
+  if(localStorage.getItem('vortex-guide')||document.body.classList.contains('auth-mode'))return;
+  const dialog=document.createElement('dialog');
+  dialog.className='update-dialog';
+  dialog.setAttribute('aria-labelledby','guide-title');
+  dialog.innerHTML='<header class="update-head"><img src="assets/vortex-icon-v2.png" alt=""><h2 id="guide-title">Bienvenido a NimboTweaks</h2></header>'+
+    '<div class="update-notes"><ul><li><strong>Protege tu PC:</strong> en Configuración, crea un punto de restauración.</li>'+
+    '<li><strong>Mira antes de aplicar:</strong> al pulsar Iniciar en un perfil ves qué cambiará.</li>'+
+    '<li><strong>Deshaz cuando quieras:</strong> apaga el ajuste o usa «Deshacer último cambio».</li></ul></div>'+
+    '<div class="update-actions"><button type="button" class="update-now">Entendido</button></div>';
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.onclose=()=>{localStorage.setItem('vortex-guide','1');dialog.remove();};
+  document.body.append(dialog);
+  dialog.showModal();
+}
+// La cuenta se comprueba al arrancar; se espera un momento para no taparla.
+setTimeout(showGuide,2500);
