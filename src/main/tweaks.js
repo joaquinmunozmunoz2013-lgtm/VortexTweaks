@@ -185,6 +185,20 @@ const additionalSettings=[
   ["displayPluggedThirty","Pantalla en reposo a los 30 minutos conectado",powerSetting('Apagar pantalla tras 30 minutos conectado','SUB_VIDEO','VIDEOIDLE','ac',1800),["Trabajo"]],
   ["sleepPluggedHour","Suspender tras 1 hora conectado",powerSetting('Suspender conectado tras 1 hora','SUB_SLEEP','STANDBYIDLE','ac',3600),["Trabajo"]]
 ];
+// Valores HKCU tomados de la lista pública de WinUtil (github.com/ChrisTitusTech/winutil); no van en ningún perfil.
+const sz=(key,name,data)=>({type:'reg',key,name,kind:'REG_SZ',data});
+additionalSettings.push(...[
+  ['speechOnline','Sin reconocimiento de voz en línea',[dw('HKCU\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy','HasAccepted','0x0')]],
+  ['typingData','No enviar datos de escritura',[dw('HKCU\\Software\\Microsoft\\Input\\TIPC','Enabled','0x0')]],
+  ['typingDictionary','Sin diccionario personal de escritura',[dw('HKCU\\Software\\Microsoft\\InputPersonalization','RestrictImplicitInkCollection','0x1'),dw('HKCU\\Software\\Microsoft\\InputPersonalization','RestrictImplicitTextCollection','0x1'),dw('HKCU\\Software\\Microsoft\\InputPersonalization\\TrainedDataStore','HarvestContacts','0x0')]],
+  ['feedback','Sin peticiones de opinión',[dw('HKCU\\Software\\Microsoft\\Siuf\\Rules','NumberOfSIUFInPeriod','0x0')]],
+  ['outlineDrag','Arrastrar ventanas solo con el contorno',[sz('HKCU\\Control Panel\\Desktop','DragFullWindows','0')]],
+  ['menuDelay','Menús más rápidos',[sz('HKCU\\Control Panel\\Desktop','MenuShowDelay','200')]],
+  ['aeroPeek','Sin vista rápida del escritorio',[dw('HKCU\\Software\\Microsoft\\Windows\\DWM','EnableAeroPeek','0x0')]],
+  ['numLock','Bloq Num activado al iniciar',[sz('HKCU\\Control Panel\\Keyboard','InitialKeyboardIndicators','2')]],
+  ['scrollbars','Barras de desplazamiento siempre visibles',[dw('HKCU\\Control Panel\\Accessibility','DynamicScrollbars','0x0')]],
+  ['batteryPercent','Porcentaje de batería en la barra',[dw(CV+'Explorer\\Advanced','IsBatteryPercentageEnabled','0x1')]]
+].map(([id,label,steps])=>[id,label,{label,steps},[]]));
 for(const [id,name,action,profiles] of additionalSettings){
   A[id]=action;
   BUTTONS[name]=[id];

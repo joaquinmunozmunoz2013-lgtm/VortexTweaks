@@ -1,6 +1,14 @@
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),os=require('os'),path=require('path');
 const t=require('../src/main/tweaks');
 test('perfiles y botones usan acciones existentes',()=>{for(const ids of Object.values({...t.BUTTONS,...t.PROFILES}))ids.forEach(i=>assert.ok(t.A[i]));});
+test('ningún ajuste está repetido',()=>{
+  const seen=new Map();
+  for(const [name,ids] of Object.entries(t.BUTTONS)){
+    const key=JSON.stringify(ids.map(id=>t.A[id].steps));
+    assert.ok(!seen.has(key),name+' repite a '+seen.get(key));
+    seen.set(key,name);
+  }
+});
 test('cada perfil tiene de 8 a 10 acciones sin repetir',()=>{for(const [name,ids] of Object.entries(t.PROFILES)){assert.ok(ids.length>=8&&ids.length<=10,name+': '+ids.length);assert.equal(new Set(ids).size,ids.length,name);}});
 test('aplicar y deshacer recupera el estado original',async()=>{
   const reg=new Map([['AutoGameModeEnabled','0x0']]);let plan='381b4222-f694-41f0-9685-ff5b2060c4f0';

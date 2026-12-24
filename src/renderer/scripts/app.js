@@ -200,6 +200,18 @@ const newTweaks={
   "Pantalla en reposo a los 30 minutos conectado":["performance","","Apaga la pantalla tras media hora sin actividad cuando el equipo está conectado a corriente."],
   "Suspender tras 1 hora conectado":["performance","","Suspende el equipo tras una hora sin actividad cuando está conectado a corriente. Guardá el trabajo antes de dejarlo sin supervisión."]
 };
+Object.assign(newTweaks,{
+  'Sin reconocimiento de voz en línea':['privacy','','Apaga el reconocimiento de voz en la nube. El dictado en línea puede dejar de funcionar.'],
+  'No enviar datos de escritura':['privacy','','Evita que Windows envíe datos sobre cómo escribes para mejorar el teclado.'],
+  'Sin diccionario personal de escritura':['privacy','','Windows deja de aprender de tu texto, tu letra y tus contactos.'],
+  'Sin peticiones de opinión':['privacy','','Windows deja de pedirte comentarios.'],
+  'Arrastrar ventanas solo con el contorno':['performance','','Al mover una ventana se ve solo su borde. Se aplica al volver a iniciar sesión.'],
+  'Menús más rápidos':['performance','','Los menús se abren con menos espera. Se aplica al volver a iniciar sesión.'],
+  'Sin vista rápida del escritorio':['system','','Desactiva la vista del escritorio al pasar el ratón por la esquina de la barra.'],
+  'Bloq Num activado al iniciar':['system','','Deja el teclado numérico activado al iniciar sesión.'],
+  'Barras de desplazamiento siempre visibles':['system','','Las barras de desplazamiento dejan de ocultarse solas.'],
+  'Porcentaje de batería en la barra':['system','','Muestra el porcentaje de batería, en las versiones de Windows 11 que lo admiten.']
+});
 Object.assign(meta,newTweaks);
 Object.assign(profileDescriptions,{
   "Perfil Capturas sin audio": "Graba con Game Bar sin sonido ni puntero.",
