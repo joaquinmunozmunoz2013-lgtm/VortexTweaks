@@ -1,0 +1,46 @@
+// Ventana «versión nueva»: se abre cuando la actualización ya está descargada.
+function showUpdate({current,version,notes}){
+  document.getElementById('update-dialog')?.remove();
+  const make=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text)el.textContent=text;return el;};
+  const dialog=make('dialog','update-dialog');
+  dialog.id='update-dialog';
+  dialog.setAttribute('aria-labelledby','update-title');
+
+  const head=make('header','update-head');
+  const logo=make('img');logo.src='assets/vortex-icon-v2.png';logo.alt='';
+  const title=make('h2','','NimboTweaks '+version+' está listo');title.id='update-title';
+  const versions=make('p','update-versions');
+  versions.append(make('span','',current),make('span','','→'),make('strong','',version));
+  head.append(logo,title,versions);
+
+  // Las notas vienen de GitHub: se copian solo como texto, nunca como HTML.
+  const body=make('div','update-notes');
+  const doc=new DOMParser().parseFromString(notes||'','text/html');
+  let list=null;
+  for(const el of doc.body.querySelectorAll('h1,h2,h3,h4,li,p')){
+    const text=el.textContent.trim();
+    if(!text||el.querySelector('li,p'))continue;
+    if(el.tagName==='LI'){
+      if(!list)body.append(list=make('ul'));
+      list.append(make('li','',text));
+    }else{
+      list=null;
+      body.append(make(el.tagName==='P'?'p':'h3','',text));
+    }
+  }
+  if(!body.childElementCount)body.append(make('p','',doc.body.textContent.trim()||'Mejoras y correcciones.'));
+
+  const actions=make('footer','update-actions');
+  const later=make('button','update-later','Instalar al cerrar');
+  later.type='button';later.onclick=()=>dialog.close();
+  const now=make('button','update-now','Reiniciar y actualizar');
+  now.type='button';now.onclick=()=>{now.disabled=true;ut.installUpdate();};
+  actions.append(later,now);
+
+  dialog.append(head,body,actions);
+  dialog.onclose=()=>dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+  now.focus();
+}
+window.ut?.onUpdate?.(showUpdate);

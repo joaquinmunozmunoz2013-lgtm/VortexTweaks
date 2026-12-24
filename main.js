@@ -247,6 +247,8 @@ Object.assign(ops,{
     if(!tweaks.PROFILES[name]) throw new Error('Perfil no permitido');
     return tw.preview(tweaks.PROFILES[name]);
   },
+  // Instalación silenciosa y vuelve a abrir la app.
+  installUpdate:()=>autoUpdater.quitAndInstall(true,true),
   verifyTweaks:()=>tw.verify(),
   gamingAutoState:()=>({enabled:automaticGaming,status:gamingStatus}),
   gamingAutoSet:async enabled=>{
@@ -312,6 +314,9 @@ app.whenReady().then(()=>{
     autoUpdater.autoDownload=true;
     autoUpdater.autoInstallOnAppQuit=true;
     autoUpdater.on('error',error=>logger.add('Actualización',error.message));
+    autoUpdater.on('update-downloaded',info=>{
+      if(!win.isDestroyed())win.webContents.send('update-ready',{current:app.getVersion(),version:info.version,notes:typeof info.releaseNotes==='string'?info.releaseNotes:''});
+    });
     const check=()=>autoUpdater.checkForUpdates().catch(error=>logger.add('Actualización',error.message));
     setTimeout(check,12000);
     setInterval(check,6*60*60*1000);
