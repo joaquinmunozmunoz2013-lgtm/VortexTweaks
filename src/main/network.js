@@ -13,7 +13,30 @@ exports.info=async(options={})=>({
   hideSoon:!!options.HideNetworkSoon
 });
 exports.flush=()=>run('ipconfig',['/flushdns'],{windowsHide:true}).then(()=>true,()=>false);
+// Compara cuánto tarda cada DNS público en responder. Solo mide: no cambia la configuración.
+const DNS_SERVERS=[['Cloudflare','1.1.1.1'],['Google','8.8.8.8'],['Quad9','9.9.9.9']];
+const queryDns=async ip=>{
+  const resolver=new dns.promises.Resolver({timeout:2000,tries:1});
+  resolver.setServers([ip]);
+  const start=Date.now();
+  await resolver.resolve4('example.com');
+  return Date.now()-start;
+};
+async function compareDns(query=queryDns){
+  const results=await Promise.all(DNS_SERVERS.map(async([name,ip])=>{
+    const times=[];
+    for(let i=0;i<3;i++)await query(ip).then(ms=>times.push(ms),()=>{});
+    return {name,ip,ms:times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):null};
+  }));
+  results.sort((a,b)=>(a.ms??Infinity)-(b.ms??Infinity));
+  return results.map(r=>r.name+' ('+r.ip+'): '+(r.ms===null?'sin respuesta':r.ms+' ms de media'));
+}
+exports.compareDns=compareDns;
 exports.diagnostics=async (kind,options={})=>{
+  if(kind==='dnscompare'){
+    if(options.LocalNetwork)return ['Desactivado: tienes activa «Consulta de red local».'];
+    return compareDns();
+  }
   if(kind==='latency'){
     const samples=[];
     const attempts=options.ExtendedTcp?10:5;
