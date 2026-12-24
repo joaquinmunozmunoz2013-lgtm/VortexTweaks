@@ -417,4 +417,11 @@ function create({file,cleaner,net,run=(c,a)=>execFile(c,a,{windowsHide:true})}){
   };
   return {apply,undo,remove,preview,preferences,cancel:()=>{stop=true;},pending:()=>load().map(e=>e.name),exportBackup,importBackup,verify};
 }
+// Ajustes importados: cada uno es un botón y, si lo indica, se suma a algún perfil.
+require('./moreTweaks').forEach(([name,,,steps,profiles=[]],index)=>{
+  const id='extra'+index;
+  A[id]={label:name,steps};
+  BUTTONS[name]=[id];
+  for(const profile of profiles)PROFILES['Perfil '+profile].push(id);
+});
 module.exports={A,BUTTONS,PROFILES,create};

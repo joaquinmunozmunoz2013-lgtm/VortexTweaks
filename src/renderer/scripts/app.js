@@ -371,6 +371,7 @@ function createTweakToolbar(id){
 }
 
 ut.catalog().then(async catalog=>{
+    Object.assign(meta,catalog.meta);
   $('app-version').textContent='v'+catalog.version;
   for(const name of new Set([...featuredProfiles.filter(name=>catalog.profiles.includes(name)),...catalog.profiles])){
     const profile=card(name,profileDescriptions[name]||'',profileIcon(name),true,catalog.impacts?.[name]);

@@ -295,6 +295,7 @@ Object.assign(ops,{
   catalog:()=>{
     const profiles=Object.entries(tweaks.PROFILES);
     return {
+      meta:Object.fromEntries(require('./src/main/moreTweaks').map(([name,category,description])=>[name,[category,'▣',description]])),
       version:app.getVersion(),
       buttons:Object.keys(tweaks.BUTTONS),
       profiles:Object.keys(tweaks.PROFILES),
