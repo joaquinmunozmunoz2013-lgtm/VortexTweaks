@@ -4,6 +4,7 @@ const {execFile}=require('child_process');
 const sys=require('./src/main/systemInfo'),cleaner=require('./src/main/cleaner'),memory=require('./src/main/memory'),net=require('./src/main/network'),logger=require('./src/main/logger');
 const startup=require('./src/main/startup');
 const backups=require('./src/main/backups');
+const {checkUpdates}=require('./src/main/updates');
 const ram=require('./src/main/ram');
 const appOptimizer=require('./src/main/appOptimizer');
 const installedApps=require('./src/main/apps');
@@ -61,6 +62,7 @@ const authLogin=({password})=>{const data=authRead();if(!data)throw new Error('P
 
 // Lista blanca: la interfaz solo puede pedir estas operaciones
 const ops={
+  checkUpdates:()=>checkUpdates(autoUpdater,app.isPackaged),
   authState:()=>profileDetails(authRead()),
   authSetup:args=>{authSetup(args);return profileDetails(authRead());},
   updateProfile:({username})=>{

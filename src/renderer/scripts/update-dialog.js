@@ -44,3 +44,13 @@ function showUpdate({current,version,notes}){
   now.focus();
 }
 window.ut?.onUpdate?.(showUpdate);
+
+const updateButton=document.getElementById('settings-update');
+if(updateButton)updateButton.onclick=async()=>{
+  const status=document.getElementById('settings-update-status');
+  updateButton.disabled=true;
+  status.textContent='Buscando…';
+  try{status.textContent=(await window.ut.checkUpdates()).message;}
+  catch(error){status.textContent=error.message;}
+  finally{updateButton.disabled=false;}
+};
