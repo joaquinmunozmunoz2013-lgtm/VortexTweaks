@@ -12,6 +12,7 @@ Las versiones descargables se publican por separado. La carpeta web-demo/ contie
 - Comparador de DNS, lista de juegos de Steam y Epic, gráfica de la última hora.
 - Icono en la bandeja, atajos de teclado, favoritos y tema según Windows.
 - Espacio por carpeta y apps que usan la red.
+- Limpieza de cachés de navegadores, Discord y gráficos, con confirmación.
 - Estado del equipo en Inicio y pruebas de Wi-Fi, pérdida de paquetes y velocidad (usan Cloudflare al pulsarlas).
 - Más de 200 ajustes reversibles; parte de sus valores viene de Win11Debloat y Winhance.
 
