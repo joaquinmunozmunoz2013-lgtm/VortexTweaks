@@ -80,6 +80,11 @@ const ops={
   stats:()=>monitorState(),
   scan:async options=>cleaner.scan(options?.days??1,await tw.preferences()),
   temporarySummary:async()=>cleaner.summary(await tw.preferences()),
+  duplicateFiles:async()=>{
+    const {filePaths,canceled}=await dialog.showOpenDialog(win,{title:'Elige una carpeta para buscar duplicados',properties:['openDirectory']});
+    if(canceled||!filePaths.length)return {canceled:true};
+    return require('./src/main/fileScan').duplicateFiles(filePaths[0]);
+  },
   largeFiles:async()=>{
     const {filePaths,canceled}=await dialog.showOpenDialog(win,{title:'Elige una carpeta para analizar',properties:['openDirectory']});
     if(canceled||!filePaths.length)return {canceled:true};

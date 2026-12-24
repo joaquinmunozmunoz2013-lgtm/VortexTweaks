@@ -1021,7 +1021,7 @@ function ensureExtraTools(){
   }
   const cleanup=document.createElement('div');
   cleanup.className='card info';
-  cleanup.innerHTML='<h3>Análisis de archivos</h3><p class="muted">Consulta temporales por tipo y encuentra archivos pesados en una carpeta elegida. Solo análisis.</p><div class="actions"><button id="temp-summary">Temporales por tipo</button><button id="large-file-scan">Buscar archivos grandes</button></div><p id="file-scan-status" role="status"></p><ul id="file-scan-results"></ul>';
+  cleanup.innerHTML='<h3>Análisis de archivos</h3><p class="muted">Consulta temporales por tipo y encuentra archivos pesados en una carpeta elegida. Solo análisis.</p><div class="actions"><button id="temp-summary">Temporales por tipo</button><button id="large-file-scan">Buscar archivos grandes</button><button id="duplicate-scan">Buscar duplicados</button></div><p id="file-scan-status" role="status"></p><ul id="file-scan-results"></ul>';
   $('cleanup').append(cleanup);
   async function scan(button,kind){
     button.disabled=true;$('file-scan-status').textContent='Analizando…';$('file-scan-results').replaceChildren();
@@ -1030,6 +1030,10 @@ function ensureExtraTools(){
         const data=await ut.temporarySummary();
         $('file-scan-status').textContent=data.length?'Tipos de temporales antiguos más grandes':'No se encontraron temporales antiguos.';
         $('file-scan-results').replaceChildren(...data.map(item=>row(item.name+' · '+item.count+' archivos · '+formatAppSize(item.bytes/1024))));
+      }else if(kind==='duplicates'){
+        const data=await ut.duplicateFiles();
+        $('file-scan-status').textContent=data.canceled?'Cancelado.':(data.groups.length?'Archivos idénticos. Revísalos antes de borrar nada.':'No se encontraron duplicados.')+(data.limited?' Análisis limitado.':'');
+        if(!data.canceled)$('file-scan-results').replaceChildren(...data.groups.map(group=>row(group.names.join(' = ')+' · '+formatAppSize(group.bytes/1024)+' cada uno')));
       }else{
         const data=await ut.largeFiles();
         $('file-scan-status').textContent=data.canceled?'Cancelado.':data.visited+' elementos revisados'+(data.limited?' · análisis limitado':'');
@@ -1058,6 +1062,7 @@ function ensureExtraTools(){
   }
   $('temp-summary').onclick=()=>scan($('temp-summary'),'temp');
   $('large-file-scan').onclick=()=>scan($('large-file-scan'),'large');
+  $('duplicate-scan').onclick=()=>scan($('duplicate-scan'),'duplicates');
   const recycle=document.createElement('button');
   recycle.textContent='Vaciar papelera';
   recycle.className='danger-button';

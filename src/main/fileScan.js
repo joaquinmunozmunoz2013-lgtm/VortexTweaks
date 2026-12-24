@@ -1,9 +1,11 @@
 const fs=require('fs/promises');
+const {createReadStream}=require('fs');
+const {createHash}=require('crypto');
 const path=require('path');
 
-async function largestFiles(root){
+// Recorre la carpeta sin seguir enlaces; con límite para no colgarse en discos enormes.
+async function scanFolder(root,onFile){
   const directory=await fs.realpath(root);
-  const files=[];
   let visited=0;
   let limited=false;
   async function walk(folder,depth){
@@ -17,15 +19,54 @@ async function largestFiles(root){
       if(entry.isDirectory())await walk(target,depth+1);
       else if(entry.isFile()){
         const stat=await fs.lstat(target).catch(()=>null);
-        if(stat?.isFile()){
-          files.push({name:entry.name,bytes:stat.size});
-          files.sort((a,b)=>b.bytes-a.bytes);
-          if(files.length>15)files.pop();
-        }
+        if(stat?.isFile())onFile({name:entry.name,path:target,bytes:stat.size});
       }
     }
   }
   await walk(directory,0);
+  return {directory,visited,limited};
+}
+
+async function largestFiles(root){
+  const files=[];
+  const {limited,visited}=await scanFolder(root,({name,bytes})=>{
+    files.push({name,bytes});
+    files.sort((a,b)=>b.bytes-a.bytes);
+    if(files.length>15)files.pop();
+  });
   return {files,limited,visited};
 }
-module.exports={largestFiles};
+
+const hashFile=async file=>{
+  const hash=createHash('sha256');
+  for await(const chunk of createReadStream(file))hash.update(chunk);
+  return hash.digest('hex');
+};
+
+// Solo informa: nunca borra. Primero agrupa por tamaño y solo lee los que coinciden.
+async function duplicateFiles(root,maxBytes=4*1024**3){
+  const bySize=new Map();
+  const scan=await scanFolder(root,file=>{
+    if(!file.bytes)return;
+    if(!bySize.has(file.bytes))bySize.set(file.bytes,[]);
+    bySize.get(file.bytes).push(file);
+  });
+  let {limited}=scan,read=0;
+  const groups=[];
+  for(const [bytes,files] of [...bySize].sort((a,b)=>b[0]-a[0])){
+    if(files.length<2)continue;
+    if(read+bytes*files.length>maxBytes){limited=true;continue;}
+    read+=bytes*files.length;
+    const byHash=new Map();
+    for(const file of files){
+      const key=await hashFile(file.path).catch(()=>null);
+      if(!key)continue;
+      if(!byHash.has(key))byHash.set(key,[]);
+      byHash.get(key).push(path.relative(scan.directory,file.path));
+    }
+    for(const names of byHash.values())if(names.length>1)groups.push({names,bytes});
+  }
+  groups.sort((a,b)=>b.bytes*(b.names.length-1)-a.bytes*(a.names.length-1));
+  return {groups:groups.slice(0,15),limited,visited:scan.visited};
+}
+module.exports={largestFiles,duplicateFiles};
