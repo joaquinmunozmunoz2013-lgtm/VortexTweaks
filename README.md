@@ -11,6 +11,7 @@ Las versiones descargables se publican por separado. La carpeta web-demo/ contie
 - Limpieza con recordatorio semanal, archivos grandes y duplicados (solo muestra).
 - Comparador de DNS, lista de juegos de Steam y Epic, gráfica de la última hora.
 - Icono en la bandeja, atajos de teclado, favoritos y tema según Windows.
+- Espacio por carpeta y apps que usan la red.
 
 ## Desarrollo
 
