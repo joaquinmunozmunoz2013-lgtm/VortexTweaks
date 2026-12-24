@@ -190,6 +190,19 @@ for(const [id,name,action,profiles] of additionalSettings){
   BUTTONS[name]=[id];
   for(const profile of profiles)PROFILES['Perfil '+profile].push(id);
 }
+// Completa cada perfil (8 a 10 acciones) con ajustes existentes de su mismo tema.
+for(const [profile,ids] of Object.entries({
+  'Gaming':['controllerOverlay','mouse'],
+  'Máximo rendimiento':['cpuPluggedMax','startupDelay','listviewAnimations','listviewShadow'],
+  'Streaming':['gamemode','dvr','cpuPluggedMax','notificationsOff','sounds'],
+  'Trabajo':['extensions','fullpath','statusBar'],
+  'Equilibrado':['suggestions','tips','startupDelay'],
+  'Limpieza segura':['recent','frequent','recentJumplists','startAds','suggestions','settingsAds'],
+  'Capturas sin audio':['gameMicShortcut','gameCameraShortcut','controllerOverlay','gameBar','tips','notifications'],
+  'Escritorio':['extensions','files','chat','taskview','secondsClock'],
+  'Red':['dns','wifiPlugged','dnsOverHttps','edgePreload','cleanSearch'],
+  'Limpieza selectiva':['startAds','lockAds','settingsAds','welcome','tips']
+}))PROFILES['Perfil '+profile].push(...ids);
 function create({file,cleaner,net,run=(c,a)=>execFile(c,a,{windowsHide:true})}){
   let busy=false,stop=false;
   const load=()=>{try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch(e){if(e.code==='ENOENT')return [];throw new Error('La copia de seguridad está dañada; no se harán cambios.');}};
