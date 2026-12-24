@@ -93,6 +93,11 @@ const ops={
     if(canceled||!filePaths.length)return {canceled:true};
     return require('./src/main/fileScan').duplicateFiles(filePaths[0]);
   },
+  folderSizes:async()=>{
+    const {filePaths,canceled}=await dialog.showOpenDialog(win,{title:'Elige una carpeta para ver su espacio',properties:['openDirectory']});
+    if(canceled||!filePaths.length)return {canceled:true};
+    return require('./src/main/fileScan').folderSizes(filePaths[0]);
+  },
   largeFiles:async()=>{
     const {filePaths,canceled}=await dialog.showOpenDialog(win,{title:'Elige una carpeta para analizar',properties:['openDirectory']});
     if(canceled||!filePaths.length)return {canceled:true};

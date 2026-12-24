@@ -4,15 +4,15 @@ const {createHash}=require('crypto');
 const path=require('path');
 
 // Recorre la carpeta sin seguir enlaces; con límite para no colgarse en discos enormes.
-async function scanFolder(root,onFile){
+async function scanFolder(root,onFile,maxItems=10000,maxDepth=6){
   const directory=await fs.realpath(root);
   let visited=0;
   let limited=false;
   async function walk(folder,depth){
-    if(depth>6){limited=true;return;}
+    if(depth>maxDepth){limited=true;return;}
     const entries=await fs.readdir(folder,{withFileTypes:true}).catch(()=>[]);
     for(const entry of entries){
-      if(visited>=10000){limited=true;break;}
+      if(visited>=maxItems){limited=true;break;}
       visited++;
       if(entry.isSymbolicLink())continue;
       const target=path.join(folder,entry.name);
@@ -69,4 +69,16 @@ async function duplicateFiles(root,maxBytes=4*1024**3){
   groups.sort((a,b)=>b.bytes*(b.names.length-1)-a.bytes*(a.names.length-1));
   return {groups:groups.slice(0,15),limited,visited:scan.visited};
 }
-module.exports={largestFiles,duplicateFiles};
+// Cuánto ocupa cada carpeta directa de la elegida; los archivos sueltos van aparte.
+async function folderSizes(root){
+  const directory=await fs.realpath(root);
+  const totals=new Map();
+  const {limited,visited}=await scanFolder(directory,file=>{
+    const parts=path.relative(directory,file.path).split(path.sep);
+    const name=parts.length>1?parts[0]:'(archivos sueltos)';
+    totals.set(name,(totals.get(name)||0)+file.bytes);
+  },100000,20);
+  const folders=[...totals].map(([name,bytes])=>({name,bytes})).sort((a,b)=>b.bytes-a.bytes).slice(0,15);
+  return {folders,limited,visited};
+}
+module.exports={largestFiles,duplicateFiles,folderSizes};
