@@ -356,3 +356,9 @@ body.no-motion main.is-home::after {animation:none}
 @media(prefers-reduced-motion:reduce){
   main.is-home::before,main.is-home::after {animation:none}
 }
+
+/* Estilo común de tarjetas y texto pequeño más legible */
+html[data-theme] :is(.card,.installed-app-card,.settings-panel){border-radius:14px;border-width:1px;border-style:solid}
+html[data-theme] :is(.card,.installed-app-card){padding:18px}
+:root[data-theme] body :is(.tweak-detail,.impact,.nav-label,.sidebar-foot,.dashboard-action-group>small,.profile-section-title>span){font-size:12px}
+:root[data-theme] body .tweak p{font-size:14px}
