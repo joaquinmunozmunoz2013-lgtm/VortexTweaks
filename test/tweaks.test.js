@@ -58,3 +58,15 @@ test('apagar un perfil conserva otros perfiles superpuestos',async()=>{
   assert.equal(reg.get('GameDVR_Enabled'),'0x1');
   assert.equal(plan,balanced);
 });
+
+test('la vista previa solo lee y marca lo que cambiaría',async()=>{
+  const calls=[];
+  const run=async(command,args)=>{
+    calls.push(args[0]);
+    if(args[3]==='AutoGameModeEnabled')return {stdout:'    AutoGameModeEnabled    REG_DWORD    0x1'};
+    throw Object.assign(new Error('no existe'),{code:1});
+  };
+  const results=await t.create({file:'no-se-usa.json',run}).preview(['gamemode','mouse']);
+  assert.deepStrictEqual(results.map(r=>r.state),['same','change']);
+  assert.ok(calls.every(c=>c==='query'));
+});

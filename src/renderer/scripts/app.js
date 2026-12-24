@@ -394,6 +394,14 @@ ut.catalog().then(async catalog=>{
       await execute(name,()=>ut.toggleProfile(name),true);
     };
     preview.addEventListener('toggle',()=>{if(!preview.open&&start.textContent==='Aplicar perfil')start.textContent='Iniciar';});
+    preview.addEventListener('toggle',async()=>{
+      if(!preview.open)return;
+      const states={change:'Cambiará',same:'Ya está así',run:'Se ejecutará',unknown:'No se pudo comprobar'};
+      try{
+        const results=await ut.previewProfile(name);
+        list.replaceChildren(...results.map(({label,state})=>row(states[state]+' · '+label)));
+      }catch{summary.textContent=`Ver acciones incluidas (${actions?.length??0}) · sin vista previa`;}
+    });
     profile.querySelector('.power-switch').onclick=async()=>{
       if((await ut.profileState()).active.includes(name))await execute(name,()=>ut.toggleProfile(name),false);
       else start.click();

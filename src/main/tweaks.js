@@ -377,6 +377,21 @@ function create({file,cleaner,net,run=(c,a)=>execFile(c,a,{windowsHide:true})}){
     }
     return results;
   });
-  return {apply,undo,remove,preferences,cancel:()=>{stop=true;},pending:()=>load().map(e=>e.name),exportBackup,importBackup,verify};
+  // Solo lee: dice qué acciones cambiarían algo antes de aplicarlas.
+  const preview=async ids=>{
+    const results=[];
+    for(const id of ids){
+      let state='same';
+      try{
+        for(const step of A[id].steps){
+          if(step.type==='temp'||step.type==='dns'){state='run';continue;}
+          if(!matches(step,await read(step))){state='change';break;}
+        }
+      }catch{state='unknown';}
+      results.push({label:A[id].label,state});
+    }
+    return results;
+  };
+  return {apply,undo,remove,preview,preferences,cancel:()=>{stop=true;},pending:()=>load().map(e=>e.name),exportBackup,importBackup,verify};
 }
 module.exports={A,BUTTONS,PROFILES,create};

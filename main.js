@@ -243,6 +243,10 @@ Object.assign(ops,{
     const value=parseInt(match[1],16);
     return '#'+[value&0xff,(value>>8)&0xff,(value>>16)&0xff].map(channel=>channel.toString(16).padStart(2,'0')).join('');
   },
+  previewProfile:name=>{
+    if(!tweaks.PROFILES[name]) throw new Error('Perfil no permitido');
+    return tw.preview(tweaks.PROFILES[name]);
+  },
   verifyTweaks:()=>tw.verify(),
   gamingAutoState:()=>({enabled:automaticGaming,status:gamingStatus}),
   gamingAutoSet:async enabled=>{
