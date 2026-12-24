@@ -6,6 +6,9 @@
 <title>VortexTweaks</title>
 <meta name="description" content="VortexTweaks: optimizador gratuito para Windows 10 y 11 con ajustes reversibles.">
 <link rel="icon" href="icon.png">
+<meta property="og:title" content="VortexTweaks">
+<meta property="og:description" content="Optimizador gratuito para Windows 10 y 11 con ajustes reversibles.">
+<meta property="og:image" content="https://joaquinmunozmunoz2013-lgtm.github.io/VortexTweaks/img/optimize.jpg">
 <style>
 :root{color-scheme:dark;--bg:#070a14;--panel:#111a2bcc;--line:#26344f;--text:#edf3fc;--muted:#9aa9bf;--blue:#72a7ff;--violet:#b49aff;--cyan:#4fd8ff}
 *{box-sizing:border-box}
@@ -84,9 +87,19 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0}
 .js .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s,transform .7s}
 .js .reveal.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .reveal{opacity:1;transform:none}canvas{display:none}}
+.progress{position:fixed;top:0;left:0;height:3px;width:100%;z-index:9;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--cyan),var(--blue),var(--violet))}
+.steps{counter-reset:s}
+.steps article{counter-increment:s}
+.steps article::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--violet));color:#07101f;font-weight:800}
+.top{position:fixed;right:18px;bottom:18px;z-index:6;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#111a2be6;color:var(--text);font-size:20px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s}
+.top.show{opacity:1;pointer-events:auto}
+section{scroll-margin-top:40px}
+@media(max-width:640px){.button{display:block;margin:10px 0}.frame{margin-top:28px}}
 </style>
 </head>
 <body>
+<div class="progress" id="progress"></div>
+<button class="top" id="top" aria-label="Volver arriba">↑</button>
 <div class="bg" aria-hidden="true">
   <div class="blob a"></div><div class="blob b"></div><div class="blob c"></div>
   <div class="gridlines"></div>
@@ -134,6 +147,16 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:40px 0}
       <article class="reveal"><b>🧹</b><h3>Limpieza</h3><p>Analiza temporales y archivos grandes. Pide confirmación antes de borrar.</p></article>
       <article class="reveal"><b>🚀</b><h3>Inicio y procesos</h3><p>Controla qué programas arrancan con Windows y revisa los procesos abiertos.</p></article>
       <article class="reveal"><b>🌐</b><h3>Red</h3><p>Diagnóstico de conexión, DNS y adaptadores.</p></article>
+    </div>
+  </section>
+
+  <section id="como">
+    <h2 class="reveal">Cómo se usa</h2>
+    <p class="sub reveal">Tres pasos.</p>
+    <div class="grid steps">
+      <article class="reveal"><h3>Descarga e instala</h3><p>Baja el instalador desde el botón de esta página y ábrelo.</p></article>
+      <article class="reveal"><h3>Revisa tu equipo</h3><p>Mira el estado actual antes de cambiar nada.</p></article>
+      <article class="reveal"><h3>Elige tus ajustes</h3><p>Activa solo lo que quieras. Si no te convence, apágalo o deshazlo.</p></article>
     </div>
   </section>
 
@@ -195,6 +218,14 @@ function draw() {
   requestAnimationFrame(draw);
 }
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { addEventListener('resize', resize); resize(); draw(); }
+// Barra de avance y botón para subir
+const bar = document.getElementById('progress'), top_ = document.getElementById('top');
+addEventListener('scroll', () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+  top_.classList.toggle('show', scrollY > 700);
+}, { passive: true });
+top_.onclick = () => scrollTo({ top: 0 });
 </script>
 </body>
 </html>
