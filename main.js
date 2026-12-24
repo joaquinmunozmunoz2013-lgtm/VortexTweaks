@@ -1,28 +1,110 @@
 const {app,BrowserWindow,ipcMain,dialog}=require('electron');
-const path=require('path'),fs=require('fs');
+const path=require('path'),fs=require('fs'),crypto=require('crypto');
+const {execFile}=require('child_process');
 const sys=require('./src/main/systemInfo'),cleaner=require('./src/main/cleaner'),memory=require('./src/main/memory'),net=require('./src/main/network'),logger=require('./src/main/logger');
 const startup=require('./src/main/startup');
+const ram=require('./src/main/ram');
+const appOptimizer=require('./src/main/appOptimizer');
 const installedApps=require('./src/main/apps');
 const {autoUpdater}=require('electron-updater');
 let win;
 let startupManager;
+let monitorSample=null;
+let monitorTimer;
+const monitorHistory=[];
+function sampleMonitor(){
+  monitorSample=sys.stats();
+  monitorHistory.push({cpu:monitorSample.cpu,ram:monitorSample.ram});
+  if(monitorHistory.length>30)monitorHistory.shift();
+}
+function monitorState(){
+  if(!monitorSample)sampleMonitor();
+  return {...monitorSample,history:monitorHistory};
+}
+function scheduleMonitor(){
+  try{sampleMonitor();}catch{}
+  const minimized=win&&!win.isDestroyed()&&(win.isMinimized()||!win.isVisible());
+  monitorTimer=setTimeout(scheduleMonitor,minimized?5000:3000);
+}
+const automaticRam = require('./src/main/automaticRam').create(releaseMemory);
+async function releaseMemory(automatic=false){
+  const os=require('os');
+  const before=os.freemem();
+  const result=await ram.release(undefined,{automatic});
+  await new Promise(resolve=>setTimeout(resolve,350));
+  const after=os.freemem();
+  const releasedBytes=Math.max(0,after-before);
+  const amount=releasedBytes>=1024**3?(releasedBytes/1024**3).toFixed(2)+' GB':Math.round(releasedBytes/1024**2)+' MB';
+  const message=releasedBytes>=1024**2?'RAM disponible aumentó '+amount+'.':automatic&&!result.processes?'No había procesos de fondo adecuados para liberar RAM.':'Windows no reportó una reducción inmediata de RAM.';
+  logger.add('Liberar RAM',message+' · '+result.processes+' procesos');
+  return {message,releasedBytes};
+}
 // Conserva los perfiles e historial existentes durante el cambio de nombre.
 app.setPath('userData',path.join(app.getPath('appData'),'ultimatetweaks'));
 // La confirmación vive aquí para que la interfaz no pueda saltársela
 const confirm=async(message,detail)=>(await dialog.showMessageBox(win,{type:'warning',buttons:['Cancelar','Continuar'],defaultId:0,cancelId:0,message,detail})).response===1;
+const authPath=()=>path.join(app.getPath('userData'),'auth.json');
+const authRead=()=>{try{return JSON.parse(fs.readFileSync(authPath(),'utf8'));}catch{return null;}};
+function profileDetails(data){
+  if(!data)return {configured:false};
+  let isOwner=false;
+  try{
+    const owner=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'owner-profile.json'),'utf8'));
+    isOwner=!!data.createdAt&&owner.createdAt===data.createdAt;
+  }catch{}
+  return {configured:true,username:data.username,createdAt:data.createdAt,isOwner};
+}
+const authHash=(password,salt)=>crypto.scryptSync(password,salt,64).toString('hex');
+const authSetup=({username,email,password})=>{if(!/^[a-zA-Z0-9_.-]{3,30}$/.test(username||''))throw new Error('El usuario debe tener entre 3 y 30 caracteres.');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email||''))throw new Error('Escribe un correo válido.');if(typeof password!=='string'||password.length<8)throw new Error('La contraseña debe tener al menos 8 caracteres.');if(authRead())throw new Error('La cuenta local ya existe.');const salt=crypto.randomBytes(16).toString('hex');fs.writeFileSync(authPath(),JSON.stringify({username,email,salt,hash:authHash(password,salt),createdAt:new Date().toISOString()}));return {username,email};};
+const authLogin=({password})=>{const data=authRead();if(!data)throw new Error('Primero debes crear tu cuenta local.');const valid=crypto.timingSafeEqual(Buffer.from(data.hash,'hex'),Buffer.from(authHash(password||'',data.salt),'hex'));if(!valid)throw new Error('Contraseña incorrecta.');return {username:data.username,email:data.email};};
 
 // Lista blanca: la interfaz solo puede pedir estas operaciones
 const ops={
-  stats:()=>sys.stats(),
-  scan:()=>cleaner.scan(),
-  clean:async()=>{
-    const s=await cleaner.scan();
+  authState:()=>profileDetails(authRead()),
+  authSetup:args=>{authSetup(args);return profileDetails(authRead());},
+  updateProfile:({username})=>{
+    const data=authRead();
+    if(!data)throw new Error('Primero debes crear tu cuenta local.');
+    if(!/^[a-zA-Z0-9_.-]{3,30}$/.test(username||''))throw new Error('Usa un nombre válido de 3 a 30 caracteres.');
+    const next={...data,username};
+    fs.writeFileSync(authPath()+'.tmp',JSON.stringify(next));
+    fs.renameSync(authPath()+'.tmp',authPath());
+    return profileDetails(next);
+  },
+  authLogin,
+  stats:()=>monitorState(),
+  scan:async options=>cleaner.scan(options?.days??1,await tw.preferences()),
+  temporarySummary:async()=>cleaner.summary(await tw.preferences()),
+  largeFiles:async()=>{
+    const {filePaths,canceled}=await dialog.showOpenDialog(win,{title:'Elige una carpeta para analizar',properties:['openDirectory']});
+    if(canceled||!filePaths.length)return {canceled:true};
+    return require('./src/main/fileScan').largestFiles(filePaths[0]);
+  },
+  networkDiagnostic:async kind=>net.diagnostics(kind,await tw.preferences()),
+  diskAndBattery:async()=>{
+    const script="$ErrorActionPreference='Stop'; $disks=@(Get-PhysicalDisk | ForEach-Object {[pscustomobject]@{size=$_.Size;health=[string]$_.HealthStatus;type=[string]$_.MediaType}}); $battery=@(Get-CimInstance Win32_Battery | Select-Object EstimatedChargeRemaining); [pscustomobject]@{disks=$disks;battery=$battery}|ConvertTo-Json -Compress";
+    const result=await require('util').promisify(execFile)('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{windowsHide:true,timeout:15000});
+    return JSON.parse(result.stdout);
+  },
+  emptyRecycleBin:async()=>{
+    if(!await confirm('¿Vaciar la papelera de reciclaje?','Se eliminarán definitivamente los archivos de la papelera de tu usuario. Esta acción no se puede deshacer.'))return {message:'Cancelado.'};
+    await require('util').promisify(execFile)('powershell.exe',['-NoProfile','-NonInteractive','-Command','Clear-RecycleBin -Force -ErrorAction Stop'],{windowsHide:true,timeout:60000});
+    logger.add('Papelera','Vaciada por el usuario');
+    return {message:'Papelera vaciada.'};
+  },
+  clean:async options=>{
+    const days=options?.days??1;
+    const preferences=await tw.preferences();
+    const s=await cleaner.scan(days,preferences);
     if(!s.count) return {message:'No hay temporales antiguos que limpiar.'};
-    if(!await confirm(`¿Borrar ${s.count} archivos temporales (${s.mb} MB)?`,`Ubicación: ${s.dir}\nNo se puede deshacer.`)) return {message:'Cancelado. No se borró nada.'};
-    const r=await cleaner.clean();
+    if(!await confirm(`¿Borrar ${s.count} archivos temporales (${s.mb} MB)?`,`Ubicación: ${s.dir}\nAntigüedad mínima: ${days} día(s).\nNo se puede deshacer.`)) return {message:'Cancelado. No se borró nada.'};
+    const r=await cleaner.clean(undefined,days,preferences);
     logger.add('Limpieza de temporales',`${r.deleted.length} borrados, ${r.failed} en uso u omitidos`,r.deleted);
     return {message:`Liberados ${r.mb} MB (${r.deleted.length} archivos).`};
   },
+  releaseRam:()=>automaticRam.run(),
+  ramAutoState:()=>automaticRam.state(),
+  ramAutoSet:settings=>automaticRam.configure(settings),
   processes:()=>memory.list(),
   close:async pid=>{
     const p=(await memory.list()).find(x=>x.pid===pid);
@@ -32,7 +114,7 @@ const ops={
     logger.add('Cerrar '+p.name,ok?'Solicitado':'Falló');
     return {message:ok?'Se pidió el cierre.':'No se pudo cerrar (puede requerir administrador).'};
   },
-  network:()=>net.info(),
+  network:async()=>net.info(await tw.preferences()),
   flush:async()=>{
     if(!await confirm('¿Vaciar la caché DNS?','La primera carga de algunas webs puede tardar un poco más.')) return {message:'Cancelado.'};
     const ok=await net.flush(); logger.add('Vaciar DNS',ok?'Correcto':'Falló');
@@ -45,7 +127,11 @@ const ops={
     logger.add('Inicio de Windows: '+name,result.enabled?'Activado':'Desactivado');
     return result;
   },
-  installedApps:()=>installedApps.list(),
+  installedApps:async()=>{
+    const entries=await installedApps.list();
+    const {attachIcons}=require('./src/main/appIcons');
+    return attachIcons(entries,app);
+  },
   uninstallApp:async app=>{
     if(!app||!app.name) throw new Error('Aplicación no válida.');
     if(!await confirm(`¿Desinstalar ${app.name}?`,`Editor: ${app.publisher||'desconocido'}\nVersión: ${app.version||'desconocida'}\n\nSe abrirá el desinstalador oficial de Windows. Esta acción puede quitar archivos y configuraciones de la aplicación.`)) return {message:'Cancelado. No se desinstaló nada.'};
@@ -56,31 +142,157 @@ const ops={
     if(!filePath) return {message:'Cancelado.'};
     fs.writeFileSync(filePath,JSON.stringify(logger.read(),null,2));
     return {message:'Historial exportado.'};
-  }
+  },
+  backup:async()=>{
+    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'VortexTweaks-backup.json',filters:[{name:'Copia de seguridad',extensions:['json']}]});
+    if(!filePath) return {message:'Cancelado.'};
+    const settings=await tw.exportBackup();
+    fs.writeFileSync(filePath,JSON.stringify({app:'VortexTweaks',version:app.getVersion(),...settings,history:logger.read()},null,2));
+    logger.add('Crear backup',filePath); return {message:'Backup creado correctamente.'};
+  },
+  restoreBackup:async()=>{
+    const {filePaths,canceled}=await dialog.showOpenDialog(win,{title:'Elegir copia de seguridad',properties:['openFile'],filters:[{name:'Copia de seguridad JSON',extensions:['json']}]});
+    if(canceled||!filePaths?.length)return {message:'Cancelado. No se restauró nada.'};
+    let data;try{data=JSON.parse(fs.readFileSync(filePaths[0],'utf8'));}catch{return {message:'No se pudo leer el JSON. No se restauró nada.'};}
+    if(!await confirm('¿Restaurar los ajustes de esta copia?','Se cambiarán valores del Registro y el plan de energía para recuperar el estado anterior.'))return {message:'Cancelado. No se cambió ningún ajuste.'};
+    saveAutomaticBackup();
+    const results=await tw.importBackup(data);logger.add('Restaurar copia externa',results.every(r=>r.ok)?'Correcto':'Algunos ajustes no se pudieron restaurar');return {results};
+  },
+  appCatalog:()=>Object.keys(appOptimizer.apps),
+  detectApps:()=>appOptimizer.detect(),
+  openTool:async name=>{const tools={taskmgr:['taskmgr.exe',[]],settings:['cmd.exe',['/c','start','ms-settings:']],control:['control.exe',[]],cleanmgr:['cleanmgr.exe',[]]};if(!tools[name])throw new Error('Herramienta no permitida');return new Promise((resolve,reject)=>execFile(tools[name][0],tools[name][1],{windowsHide:true},e=>e?reject(e):resolve({message:'Herramienta abierta.'})));},
+  optimizeApp:async name=>{const r=await appOptimizer.toggle(name,true);logger.add('Optimizar '+name,r.count?`${r.count} proceso(s)`:'No estaba abierto');return {message:r.count?`${name}: ${r.count} proceso(s) optimizado(s).`:`${name} no está abierto.`};},
+  restoreAppPriority:async name=>{const r=await appOptimizer.toggle(name,false);logger.add('Restaurar prioridad '+name,`${r.count} proceso(s)`);return {message:r.count?`${name}: prioridad normal restaurada.`:`${name} no está abierto.`};}
 };
 const tweaks=require('./src/main/tweaks');
+const {buildImpactCatalog}=require('./src/main/impact');
 let tw;
+const automaticProfile = 'Gaming automático';
+let automaticGaming = false;
+let gamingTask = null;
+let gamingStatus = 'Desactivado';
+const gameNames = ['RobloxPlayerBeta','RobloxPlayer','FortniteClient-Win64-Shipping','RocketLeague','VALORANT-Win64-Shipping','cs2','League of Legends'];
+const automaticBackupPath = () => path.join(app.getPath('userData'),'auto-backup.json');
+const backupFolder = () => path.join(app.getPath('userData'),'backups');
+
+function saveAutomaticBackup(){
+  const file = automaticBackupPath();
+  const data=JSON.stringify({app:'VortexTweaks',version:app.getVersion(),...tw.exportBackup()},null,2);
+  fs.mkdirSync(backupFolder(),{recursive:true});
+  fs.writeFileSync(path.join(backupFolder(),Date.now()+'-'+crypto.randomUUID()+'.json'),data,{flag:'wx'});
+  fs.writeFileSync(file+'.tmp',data);
+  fs.renameSync(file+'.tmp',file);
+}
+
+async function updateGaming(){
+  if(gamingTask) return gamingTask;
+  gamingTask=(async()=>{
+    const running = automaticGaming ? await new Promise((resolve,reject)=>{
+      const script = '$games=@('+gameNames.map(name=>"'"+name+"'").join(',')+'); Get-Process | Where-Object {$games -contains $_.ProcessName} | Select-Object -ExpandProperty ProcessName -Unique';
+      execFile('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{windowsHide:true,timeout:10000},(error,stdout)=>error?reject(error):resolve(stdout.trim()));
+    }) : '';
+    const active=tw.pending().includes(automaticProfile);
+    if(running && automaticGaming && !active){
+      saveAutomaticBackup();
+      const results=await tw.apply(automaticProfile,['gamemode','high'],()=>{});
+      gamingStatus=results.every(result=>result.ok)?'Activo: '+running.replace(/\r?\n/g,', '):'Revisa el historial: algunos ajustes fallaron';
+      logger.add(automaticProfile,results.map(result=>result.label+': '+(result.ok?'correcto':'falló')).join(', '));
+    } else if((!running||!automaticGaming)&&active){
+      saveAutomaticBackup();
+      const results=await tw.remove(automaticProfile);
+      gamingStatus=results.every(result=>result.ok)?(automaticGaming?'Esperando un juego':'Desactivado'):'No se pudieron restaurar todos los ajustes';
+      logger.add(automaticProfile,gamingStatus);
+    } else {
+      gamingStatus=running?'Activo: '+running.replace(/\r?\n/g,', '):automaticGaming?'Esperando un juego':'Desactivado';
+    }
+  })().catch(error=>{gamingStatus=error.message;}).finally(()=>{gamingTask=null;});
+  return gamingTask;
+}
+function unavailableSettings(){
+  return /\bHome\b/i.test(require('os').version())?['Sin historial de búsqueda del Explorador','No registrar documentos remotos']:[];
+}
 async function launch(name){
+  if(unavailableSettings().includes(name))throw new Error('Este ajuste requiere Windows Pro, Enterprise o Education.');
   const ids=tweaks.BUTTONS[name]||tweaks.PROFILES[name];
   if(!ids) throw new Error('Acción no permitida');
+  if(ids.includes('temp')&&!await confirm('¿Eliminar archivos temporales antiguos?','Se eliminarán temporales de más de 24 horas. Los archivos borrados no se recuperan con una copia de ajustes.'))return {message:'Cancelado. No se eliminó ningún archivo.'};
+  saveAutomaticBackup();
   const results=await tw.apply(name,ids,p=>win.webContents.send('progress',p));
   logger.add(name,results.map(r=>`${r.label}: ${r.ok?'correcto':'falló'}`).join('; '));
   return {results};
 }
 async function revert(all){
   if(!tw.pending().length) return {results:[],message:'No hay cambios que deshacer.'};
+  saveAutomaticBackup();
   const results=await tw.undo(all);
   logger.add(all?'Restaurar todo':'Deshacer',results.every(r=>r.ok)?'Correcto':'Con errores');
   return {results};
 }
 Object.assign(ops,{
-  catalog:()=>({buttons:Object.keys(tweaks.BUTTONS),profiles:Object.keys(tweaks.PROFILES)}),
+  listBackups:()=>{
+    if(!fs.existsSync(backupFolder())) return [];
+    return fs.readdirSync(backupFolder(),{withFileTypes:true}).filter(entry=>entry.isFile()&&/^\d+-[a-f0-9-]+\.json$/i.test(entry.name)).map(entry=>{
+      const data=JSON.parse(fs.readFileSync(path.join(backupFolder(),entry.name),'utf8'));
+      return {id:entry.name,date:data.createdAt,count:data.activeTweaks?.length||0};
+    }).sort((a,b)=>b.date.localeCompare(a.date));
+  },
+  exportSavedBackup:async id=>{
+    if(typeof id!=='string'||!/^\d+-[a-f0-9-]+\.json$/i.test(id)) throw new Error('Copia no válida');
+    const file=path.join(backupFolder(),id);
+    if(!fs.existsSync(file)) throw new Error('Copia no encontrada');
+    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'VortexTweaks-backup-'+id});
+    if(!filePath) return {message:'Cancelado.'};
+    fs.copyFileSync(file,filePath);
+    return {message:'Copia exportada. Puedes restaurarla desde Inicio.'};
+  },
+  // Lee el color de acento de Windows (DWM\AccentColor guarda 0xAABBGGRR) y lo devuelve como #RRGGBB.
+  windowsAccent:async()=>{
+    const {stdout}=await require('util').promisify(execFile)('reg',['query','HKCU\\Software\\Microsoft\\Windows\\DWM','/v','AccentColor'],{windowsHide:true,timeout:5000});
+    const match=/0x([0-9a-f]{8})/i.exec(stdout);
+    if(!match) return null;
+    const value=parseInt(match[1],16);
+    return '#'+[value&0xff,(value>>8)&0xff,(value>>16)&0xff].map(channel=>channel.toString(16).padStart(2,'0')).join('');
+  },
+  verifyTweaks:()=>tw.verify(),
+  gamingAutoState:()=>({enabled:automaticGaming,status:gamingStatus}),
+  gamingAutoSet:async enabled=>{
+    automaticGaming=enabled===true;
+    if(gamingTask) await gamingTask;
+    await updateGaming();
+    return {enabled:automaticGaming,status:gamingStatus};
+  },
+  storageOverview:async()=>{
+    const disk=await fs.promises.statfs((process.env.SystemDrive||'C:')+'\\');
+    const entries=await installedApps.list();
+    return {total:disk.blocks*disk.bsize,free:disk.bavail*disk.bsize,
+      apps:entries.filter(entry=>Number(entry.sizeKB)>0).sort((a,b)=>b.sizeKB-a.sizeKB).slice(0,10).map(({name,sizeKB})=>({name,sizeKB}))};
+  },
+  exportAutoBackup:async()=>{
+    if(!fs.existsSync(automaticBackupPath())) return {message:'Todavía no hay una copia automática. Se creará antes del próximo cambio.'};
+    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'VortexTweaks-backup-automatico.json'});
+    if(!filePath) return {message:'Cancelado.'};
+    fs.copyFileSync(automaticBackupPath(),filePath);
+    return {message:'Copia automática exportada.'};
+  },
+  catalog:()=>{
+    const profiles=Object.entries(tweaks.PROFILES);
+    return {
+      version:app.getVersion(),
+      buttons:Object.keys(tweaks.BUTTONS),
+      profiles:Object.keys(tweaks.PROFILES),
+      unavailable:unavailableSettings(),
+      impacts:buildImpactCatalog(tweaks.BUTTONS,tweaks.PROFILES),
+      profileActionCounts:Object.fromEntries(profiles.map(([name,ids])=>[name,ids.length])),
+      profileActions:Object.fromEntries(profiles.map(([name,ids])=>[name,ids.map(id=>tweaks.A[id].label)]))
+    };
+  },
   launch,
   profileState:()=>({active:tw.pending()}),
   buttonState:()=>({active:tw.pending().filter(name=>!!tweaks.BUTTONS[name])}),
   toggleProfile:async name=>{
     if(!tweaks.PROFILES[name]) throw new Error('Perfil no permitido');
     if(tw.pending().includes(name)){
+      saveAutomaticBackup();
       const results=await tw.remove(name);
       logger.add('Apagar '+name,results.every(r=>r.ok)?'Correcto':'Con errores');
       return {results};
@@ -90,6 +302,7 @@ Object.assign(ops,{
   toggleButton:async name=>{
     if(!tweaks.BUTTONS[name]) throw new Error('Ajuste no permitido');
     if(tw.pending().includes(name)){
+      saveAutomaticBackup();
       const results=await tw.remove(name);
       logger.add('Desactivar '+name,results.every(r=>r.ok)?'Correcto':'Con errores');
       return {results};
@@ -114,10 +327,29 @@ app.whenReady().then(()=>{
     if(e.sender!==win.webContents) throw new Error('Origen no permitido');
     return fn(arg);
   });
-  win=new BrowserWindow({width:1100,height:720,minWidth:760,backgroundColor:'#0a0a14',autoHideMenuBar:true,
+  win=new BrowserWindow({width:1100,height:720,minWidth:760,backgroundColor:'#0a0a14',autoHideMenuBar:true,icon:path.join(__dirname,'src/renderer/assets/vortex-icon-v2.png'),
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   win.webContents.on('will-navigate',e=>e.preventDefault());
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  const reportVisibility=()=>{
+    if(!win.isDestroyed())win.webContents.send('ui-visibility',!win.isMinimized()&&win.isVisible());
+  };
+  for(const event of ['minimize','restore','show','hide'])win.on(event,reportVisibility);
+  win.webContents.on('did-finish-load',reportVisibility);
   win.loadFile('src/renderer/index.html');
+  scheduleMonitor();
+  updateGaming();
+  setInterval(updateGaming,15000);
+});
+let quittingAfterRestore=false;
+app.on('before-quit',event=>{
+  if(quittingAfterRestore||!tw||(!gamingTask&&!tw.pending().includes(automaticProfile))) return;
+  event.preventDefault();
+  automaticGaming=false;
+  Promise.resolve(gamingTask).then(updateGaming).finally(()=>{
+    quittingAfterRestore=true;
+    app.quit();
+  });
 });
 app.on('window-all-closed',()=>app.quit());
+app.on('before-quit',()=>{automaticRam.configure({enabled:false,minutes:2});clearTimeout(monitorTimer);});

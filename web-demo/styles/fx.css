@@ -1,0 +1,14 @@
+#bg{position:fixed;inset:0;pointer-events:none;z-index:-1}
+body::before{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;background:radial-gradient(circle at 25% 30%,#3d7bff30,transparent 40%),radial-gradient(circle at 75% 70%,#9b5cff30,transparent 40%);animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(8%,-6%)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.grid button{text-align:left;padding:16px}#profiles button{border-color:var(--violet)}
+button{transition:transform .12s,box-shadow .2s}button:hover:enabled{box-shadow:0 0 16px #7b6bff99}button:active:enabled{transform:scale(.96)}
+progress{width:min(420px,70%);accent-color:var(--violet);margin-right:12px}
+section:not([hidden]){animation:in .25s ease-out}@keyframes in{from{opacity:0}}
+#ring{box-shadow:0 0 36px #7b6bff66}
+.ripple{position:fixed;width:20px;height:20px;margin:-10px;border:2px solid var(--violet);border-radius:50%;pointer-events:none;animation:ripple .5s ease-out forwards}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+.good{animation:good .9s}.bad{animation:bad .4s 2}
+@keyframes good{40%{box-shadow:0 0 30px #35d39a}}@keyframes bad{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.still *,.still::before{animation:none!important;transition:none!important}.weak::before{animation:none}

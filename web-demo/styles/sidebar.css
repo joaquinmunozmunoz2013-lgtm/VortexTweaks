@@ -1,0 +1,61 @@
+.sidebar nav button {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  white-space:nowrap;
+}
+.sidebar .nav-icon {
+  display:grid;
+  place-items:center;
+  flex:0 0 28px;
+  font-size:18px;
+}
+.sidebar .nav-text {
+  white-space:nowrap;
+}
+@media (min-width:661px) {
+  .sidebar {
+    position:fixed;
+    inset:0 auto 0 0;
+    width:76px;
+    height:100vh;
+    z-index:40;
+    padding:24px 12px;
+    transition:width .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease;
+  }
+  .sidebar:hover,.sidebar:has(:focus-visible) {
+    width:240px;
+    box-shadow:14px 0 36px #0007;
+  }
+  body>main {
+    margin-left:76px;
+  }
+  .sidebar .brand {
+    padding:0 8px 25px;
+    white-space:nowrap;
+  }
+  .sidebar .brand img {flex:none;}
+  .sidebar nav {grid-template-columns:minmax(0,1fr);}
+  .sidebar nav button {padding:12px 10px;min-height:48px;min-width:0;width:100%;}
+  .sidebar nav button:hover {transform:none;}
+  .sidebar .nav-label {
+    height:15px;
+    white-space:nowrap;
+  }
+  .sidebar .nav-text,.sidebar .brand>div,.sidebar .nav-label {
+    opacity:0;
+    transition:opacity .12s ease;
+  }
+  .sidebar:hover .nav-text,.sidebar:hover .brand>div,.sidebar:hover .nav-label,
+  .sidebar:has(:focus-visible) .nav-text,.sidebar:has(:focus-visible) .brand>div,.sidebar:has(:focus-visible) .nav-label {
+    opacity:1;
+    transition-delay:.06s;
+  }
+  .sidebar-foot {white-space:nowrap;padding-left:10px;padding-right:10px;}
+  .sidebar-foot .nav-text {display:inline-block;float:none;}
+  .sidebar-foot #app-version {float:none;margin-left:12px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .sidebar,.sidebar .nav-text,.sidebar .brand>div,.sidebar .nav-label {transition:none!important;}
+}
+body.auth-mode>main {margin-left:0;}
