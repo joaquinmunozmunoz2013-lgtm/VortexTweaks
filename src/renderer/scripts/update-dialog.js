@@ -54,3 +54,13 @@ if(updateButton)updateButton.onclick=async()=>{
   catch(error){status.textContent=error.message;}
   finally{updateButton.disabled=false;}
 };
+
+const restoreButton=document.getElementById('settings-restore');
+if(restoreButton)restoreButton.onclick=async()=>{
+  const status=document.getElementById('settings-restore-status');
+  restoreButton.disabled=true;
+  status.textContent='Creando… puede tardar un minuto.';
+  try{status.textContent=(await window.ut.restorePoint()).message;}
+  catch(error){status.textContent=error.message;}
+  finally{restoreButton.disabled=false;}
+};
