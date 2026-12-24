@@ -23,6 +23,11 @@
         bar.max=drive.total;bar.value=drive.total-drive.free;bar.setAttribute('aria-label','Espacio usado en '+drive.letter+':');
         return tile('Disco '+drive.letter+':',element('strong',gb(drive.free)+' libres'),bar,element('p','de '+gb(drive.total),'muted'));
       });
+      const ram=s.memory;
+      tiles.push(tile('Memoria',element('strong',(ram.used/1e9).toFixed(1)+' GB en uso'),Object.assign(document.createElement('progress'),{max:ram.total,value:ram.used}),element('p','de '+(ram.total/1e9).toFixed(1)+' GB','muted')));
+      tiles.push(tile('Gráfica',element('strong',s.gpu===null?'—':s.gpu+' %'),element('p',s.gpu===null?'Windows no da este dato':'Uso de la GPU ahora','muted')));
+      const link=s.connection;
+      tiles.push(tile('Conexión',element('strong',link.ms===null?'—':link.ms+' ms'),element('p',link.ms===null?'Ping no disponible':'Ping a internet','muted'),...(link.wifi?[element('p','Wi-Fi: '+link.wifi,'muted')]:[])));
       if(s.battery)tiles.push(tile('Batería',element('strong',s.battery.percent+' %'),element('p',s.battery.charging?'Con cargador':'Usando batería','muted')));
       for(const screen of s.displays)tiles.push(tile('Pantalla',element('strong',screen.hz?screen.hz+' Hz':'—'),element('p',screen.width+' × '+screen.height+' · escala '+screen.scale+' %','muted')));
       const av=s.antivirus;

@@ -86,7 +86,13 @@ const ops={
     return {
       ...await require('./src/main/pcStatus').pcStatus(),
       displays:require('electron').screen.getAllDisplays().map(d=>({width:Math.round(d.size.width*d.scaleFactor),height:Math.round(d.size.height*d.scaleFactor),hz:Math.round(d.displayFrequency||0),scale:Math.round(d.scaleFactor*100)})),
-      windows:{name:os.version(),build:os.release().split('.').pop()}
+      windows:{name:os.version(),build:os.release().split('.').pop()},
+      memory:{total:os.totalmem(),used:os.totalmem()-os.freemem()},
+      // Solo el ping y la señal: la IP no se muestra en Inicio.
+      connection:await Promise.all([
+        net.info(await tw.preferences()).then(n=>n.localOnly?null:n.ms,()=>null),
+        require('./src/main/netTools').netTool('wifi').then(lines=>lines.find(line=>line.startsWith('Señal:'))?.slice(7)||null,()=>null)
+      ]).then(([ms,wifi])=>({ms,wifi}))
     };
   },
   installedGames:()=>require('./src/main/games').installedGames(),

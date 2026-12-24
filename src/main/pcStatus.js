@@ -25,6 +25,9 @@ function antivirus(products){
 
 const SCRIPT="[Console]::OutputEncoding=[Text.Encoding]::UTF8; [pscustomobject]@{battery=@(Get-CimInstance Win32_Battery | Select-Object EstimatedChargeRemaining,BatteryStatus);antivirus=@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | Select-Object displayName,productState)} | ConvertTo-Json -Compress -Depth 3";
 
+// Nombre de clase CIM, no contador de rendimiento: los contadores cambian de nombre con el idioma de Windows.
+const GPU_SCRIPT="(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop | Where-Object Name -like '*engtype_3D' | Measure-Object UtilizationPercentage -Sum).Sum";
+
 async function registry(command,key,value){
   try{return (await command('reg',value?['query',key,'/v',value]:['query',key])).stdout;}
   catch{return null;}
@@ -44,9 +47,10 @@ async function restartPending(command){
 }
 
 async function pcStatus({command=run,statfs}={}){
-  const [volumes,info,firewall,restart]=await Promise.all([
+  const [volumes,info,gpu,firewall,restart]=await Promise.all([
     drives(statfs),
     command('powershell.exe',['-NoProfile','-NonInteractive','-Command',SCRIPT]).then(r=>JSON.parse(r.stdout.trim()||'{}'),()=>null),
+    command('powershell.exe',['-NoProfile','-NonInteractive','-Command',GPU_SCRIPT]).then(r=>{const n=Number(r.stdout.trim());return r.stdout.trim()&&Number.isFinite(n)?Math.min(100,Math.round(n)):null;},()=>null),
     firewallOn(command),
     restartPending(command)
   ]);
@@ -56,7 +60,7 @@ async function pcStatus({command=run,statfs}={}){
     // BatteryStatus 1 = descargando; el resto, con cargador.
     battery:battery?{percent:battery.EstimatedChargeRemaining,charging:battery.BatteryStatus!==1}:null,
     antivirus:info?antivirus(info.antivirus):null,
-    firewall,restart
+    gpu,firewall,restart
   };
 }
 module.exports={pcStatus,drives,antivirus};
