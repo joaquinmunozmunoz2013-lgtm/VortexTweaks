@@ -441,7 +441,8 @@ ut.catalog().then(async catalog=>{
   const isNew=name=>Object.hasOwn(newTweaks,name);
   for(const name of [...catalog.buttons].sort((a,b)=>Number(isNew(b))-Number(isNew(a)))){
     const [category,icon,description]=meta[name];
-    const element=card(name,description,isNew(name)?icon:categories[category],false,catalog.impacts?.[name]);
+    // Un ajuste nuevo sin icono propio usa el de su categoría.
+    const element=card(name,description,(isNew(name)&&icon)||categories[category],false,catalog.impacts?.[name]);
     const iconElement=element.querySelector('.icon');
     iconElement.setAttribute('aria-hidden','true');
     const heading=element.querySelector('h3');
