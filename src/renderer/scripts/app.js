@@ -304,6 +304,7 @@ async function execute(name,fn,requestedState){$('activity').dataset.started='1'
   catch(e){const profileCard=[...$('profile-grid').children].find(card=>card.querySelector('.power-switch')?.dataset.tweak===name);if(profileCard&&requestedState===true){const status=profileCard.querySelector('.profile-result');status.textContent='No se pudo confirmar la aplicación: '+e.message;status.classList.add('has-failures');}toast('No se pudo completar: '+e.message);$('out').append(row('Error: '+e.message));}
   finally{$('cancel').disabled=true;document.querySelectorAll('.tweak button').forEach(b=>b.disabled=b.dataset.unavailable==='true');syncProfiles().catch(e=>toast(e.message));}
 }
+ut.onProfilesChanged?.(()=>syncProfiles().catch(e=>toast(e.message)));
 ut.onProgress(p=>{$('bar').value=p.total?p.done/p.total:0;});
 function createTweakToolbar(id){
   const section=$(id);

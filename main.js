@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,dialog}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,Tray,Menu,nativeImage}=require('electron');
 const path=require('path'),fs=require('fs'),crypto=require('crypto');
 const {execFile}=require('child_process');
 const sys=require('./src/main/systemInfo'),cleaner=require('./src/main/cleaner'),memory=require('./src/main/memory'),net=require('./src/main/network'),logger=require('./src/main/logger');
@@ -311,6 +311,30 @@ Object.assign(ops,{
   },
   undo:()=>revert(false),restore:()=>revert(true),cancel:()=>tw.cancel()
 });
+// Icono junto al reloj: abrir la app o activar los perfiles principales sin buscar la ventana.
+let tray;
+function showWindow(){if(win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus();}
+async function toggleFromTray(name){
+  try{
+    const {results,message}=await ops.toggleProfile(name);
+    const failed=(results||[]).filter(result=>!result.ok).length;
+    tray.displayBalloon({title:name,content:message||(failed?failed+' acciones fallaron. Ábrela para ver cuáles.':'Listo.')});
+  }catch(error){logger.add(name,error.message);dialog.showErrorBox('NimboTweaks',error.message);}
+  finally{if(!win.isDestroyed())win.webContents.send('profiles-changed');}
+}
+function createTray(){
+  tray=new Tray(nativeImage.createFromPath(path.join(__dirname,'src/renderer/assets/vortex-icon-v2.png')).resize({width:16,height:16}));
+  tray.setToolTip('NimboTweaks');
+  tray.on('click',showWindow);
+  tray.on('right-click',()=>tray.popUpContextMenu(Menu.buildFromTemplate([
+    {label:'Abrir NimboTweaks',click:showWindow},
+    {type:'separator'},
+    ...['Perfil Gaming','Perfil Streaming','Perfil Notebook seguro'].map(name=>({label:name,type:'checkbox',checked:tw.pending().includes(name),click:()=>toggleFromTray(name)})),
+    {type:'separator'},
+    {label:'Salir',click:()=>app.quit()}
+  ])));
+}
+
 app.whenReady().then(()=>{
   logger.init(app.getPath('userData'));
   startupManager=startup.create(path.join(app.getPath('userData'),'inicio-desactivado.json'));
@@ -340,6 +364,7 @@ app.whenReady().then(()=>{
   for(const event of ['minimize','restore','show','hide'])win.on(event,reportVisibility);
   win.webContents.on('did-finish-load',reportVisibility);
   win.loadFile('src/renderer/index.html');
+  createTray();
   scheduleMonitor();
   updateGaming();
   setInterval(updateGaming,15000);
