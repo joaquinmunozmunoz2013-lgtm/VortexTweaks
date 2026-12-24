@@ -28,6 +28,12 @@
       tiles.push(tile('Gráfica',element('strong',s.gpu===null?'—':s.gpu+' %'),element('p',s.gpu===null?'Windows no da este dato':'Uso de la GPU ahora','muted')));
       const link=s.connection;
       tiles.push(tile('Conexión',element('strong',link.ms===null?'—':link.ms+' ms'),element('p',link.ms===null?'Ping no disponible':'Ping a internet','muted'),...(link.wifi?[element('p','Wi-Fi: '+link.wifi,'muted')]:[])));
+      if(s.startupApps!==null)tiles.push(tile('Arranque',element('strong',s.startupApps+(s.startupApps===1?' programa':' programas')),element('p','Se abren al iniciar Windows','muted')));
+      if(s.lastUpdate){
+        const days=Math.floor((Date.now()-new Date(s.lastUpdate+'T00:00:00'))/864e5);
+        tiles.push(tile('Windows Update',element('strong',new Date(s.lastUpdate+'T00:00:00').toLocaleDateString('es')),element('p',days>45?'Hace '+days+' días: busca actualizaciones':'Última actualización instalada',days>45?'status-warn':'muted')));
+      }
+      if(s.recycleBin)tiles.push(tile('Papelera',element('strong',s.recycleBin.items?(s.recycleBin.bytes/1e6).toFixed(1)+' MB':'Vacía'),element('p',s.recycleBin.items+(s.recycleBin.items===1?' elemento':' elementos'),'muted')));
       if(s.battery)tiles.push(tile('Batería',element('strong',s.battery.percent+' %'),element('p',s.battery.charging?'Con cargador':'Usando batería','muted')));
       for(const screen of s.displays)tiles.push(tile('Pantalla',element('strong',screen.hz?screen.hz+' Hz':'—'),element('p',screen.width+' × '+screen.height+' · escala '+screen.scale+' %','muted')));
       const av=s.antivirus;

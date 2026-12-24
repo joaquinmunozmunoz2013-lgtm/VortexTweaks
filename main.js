@@ -88,6 +88,7 @@ const ops={
       displays:require('electron').screen.getAllDisplays().map(d=>({width:Math.round(d.size.width*d.scaleFactor),height:Math.round(d.size.height*d.scaleFactor),hz:Math.round(d.displayFrequency||0),scale:Math.round(d.scaleFactor*100)})),
       windows:{name:os.version(),build:os.release().split('.').pop()},
       memory:{total:os.totalmem(),used:os.totalmem()-os.freemem()},
+      startupApps:await startupManager.list().then(list=>list.filter(item=>item.enabled).length,()=>null),
       // Solo el ping y la señal: la IP no se muestra en Inicio.
       connection:await Promise.all([
         net.info(await tw.preferences()).then(n=>n.localOnly?null:n.ms,()=>null),

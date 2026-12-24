@@ -28,6 +28,9 @@ const SCRIPT="[Console]::OutputEncoding=[Text.Encoding]::UTF8; [pscustomobject]@
 // Nombre de clase CIM, no contador de rendimiento: los contadores cambian de nombre con el idioma de Windows.
 const GPU_SCRIPT="(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop | Where-Object Name -like '*engtype_3D' | Measure-Object UtilizationPercentage -Sum).Sum";
 
+// ExtendedProperty('Size') da bytes; la columna de tamaño viene como texto según el idioma.
+const EXTRA_SCRIPT="$h=Get-CimInstance Win32_QuickFixEngineering -ErrorAction SilentlyContinue | Where-Object InstalledOn | Sort-Object InstalledOn -Descending | Select-Object -First 1; $bin=(New-Object -ComObject Shell.Application).NameSpace(10); $n=0; $b=0; foreach($i in $bin.Items()){ $n++; $b+=[double]$i.ExtendedProperty('Size') }; [pscustomobject]@{update=$(if($h){([datetime]$h.InstalledOn).ToString('yyyy-MM-dd')});items=$n;bytes=$b} | ConvertTo-Json -Compress";
+
 async function registry(command,key,value){
   try{return (await command('reg',value?['query',key,'/v',value]:['query',key])).stdout;}
   catch{return null;}
@@ -47,10 +50,11 @@ async function restartPending(command){
 }
 
 async function pcStatus({command=run,statfs}={}){
-  const [volumes,info,gpu,firewall,restart]=await Promise.all([
+  const [volumes,info,gpu,extra,firewall,restart]=await Promise.all([
     drives(statfs),
     command('powershell.exe',['-NoProfile','-NonInteractive','-Command',SCRIPT]).then(r=>JSON.parse(r.stdout.trim()||'{}'),()=>null),
     command('powershell.exe',['-NoProfile','-NonInteractive','-Command',GPU_SCRIPT]).then(r=>{const n=Number(r.stdout.trim());return r.stdout.trim()&&Number.isFinite(n)?Math.min(100,Math.round(n)):null;},()=>null),
+    command('powershell.exe',['-NoProfile','-NonInteractive','-Command',EXTRA_SCRIPT]).then(r=>JSON.parse(r.stdout.trim()||'{}'),()=>({})),
     firewallOn(command),
     restartPending(command)
   ]);
@@ -60,7 +64,9 @@ async function pcStatus({command=run,statfs}={}){
     // BatteryStatus 1 = descargando; el resto, con cargador.
     battery:battery?{percent:battery.EstimatedChargeRemaining,charging:battery.BatteryStatus!==1}:null,
     antivirus:info?antivirus(info.antivirus):null,
-    gpu,firewall,restart
+    gpu,firewall,restart,
+    lastUpdate:/^\d{4}-\d{2}-\d{2}$/.test(extra.update)?extra.update:null,
+    recycleBin:Number.isFinite(extra.items)?{items:extra.items,bytes:Number(extra.bytes)||0}:null
   };
 }
 module.exports={pcStatus,drives,antivirus};
