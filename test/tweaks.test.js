@@ -3,8 +3,21 @@ const t=require('../src/main/tweaks');
 test('perfiles y botones usan acciones existentes',()=>{for(const ids of Object.values({...t.BUTTONS,...t.PROFILES}))ids.forEach(i=>assert.ok(t.A[i]));});
 test('aplicar y deshacer recupera el estado original',async()=>{
   const reg=new Map([['AutoGameModeEnabled','0x0']]);let plan='381b4222-f694-41f0-9685-ff5b2060c4f0';
+  const settings=new Map(); // "subgrupo|ajuste" -> [corriente, batería]; valor inicial 1
   const run=async(cmd,a)=>{
-    if(cmd==='powercfg'){if(a[0]==='/setactive')plan=a[1];return {stdout:plan};}
+    if(cmd==='powercfg'){
+      if(a[0]==='/setactive')plan=a[1];
+      if(a[0]==='/query'){
+        const values=settings.get(a[2]+'|'+a[3])||[1,1];
+        return {stdout:values.map(n=>'0x'+n.toString(16).padStart(8,'0')).join('\r\n')};
+      }
+      const index={'/setacvalueindex':0,'/setdcvalueindex':1}[a[0]];
+      if(index!==undefined){
+        const values=settings.get(a[2]+'|'+a[3])||[1,1];
+        values[index]=Number(a[4]);settings.set(a[2]+'|'+a[3],values);
+      }
+      return {stdout:plan};
+    }
     const [op,,,name]=a;
     if(op==='add')reg.set(name,a[7]);
     else if(op==='delete')reg.delete(name);
@@ -15,8 +28,10 @@ test('aplicar y deshacer recupera el estado original',async()=>{
   const before=[...reg],start=plan;
   const r=await tw.apply('Perfil Gaming',t.PROFILES['Perfil Gaming'],()=>{});
   assert.ok(r.every(x=>x.ok));assert.notEqual(plan,start);
+  assert.ok([...settings.values()].some(([ac])=>ac===0)); // Wi-Fi a máximo rendimiento
   await tw.undo(true);
   assert.deepEqual([...reg],before);assert.equal(plan,start);
+  for(const values of settings.values())assert.deepEqual(values,[1,1]);
 });
 test('apagar un perfil conserva otros perfiles superpuestos',async()=>{
   const reg=new Map([['AutoGameModeEnabled','0x0'],['GameDVR_Enabled','0x1'],['AppCaptureEnabled','0x1']]);
