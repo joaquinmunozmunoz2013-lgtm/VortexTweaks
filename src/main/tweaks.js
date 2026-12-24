@@ -236,7 +236,7 @@ function create({file,cleaner,net,run=(c,a)=>execFile(c,a,{windowsHide:true})}){
       if(match&&names.includes(match[1]))options[match[1]]=Number(match[2])===1;
     }
     if(saved.some(item=>!Object.hasOwn(options,item.name))){
-      throw new Error('No se pudieron comprobar las preferencias de VortexTweaks. Revisá los ajustes activos.');
+      throw new Error('No se pudieron comprobar las preferencias de NimboTweaks. Revisá los ajustes activos.');
     }
     return options;
   }
@@ -324,7 +324,7 @@ function create({file,cleaner,net,run=(c,a)=>execFile(c,a,{windowsHide:true})}){
   });
   const exportBackup=()=>({format:'vortextweaks-settings',schema:1,createdAt:new Date().toISOString(),activeTweaks:load()});
   const importBackup=data=>lock(async()=>{
-    if(!data||data.format!=='vortextweaks-settings'||data.schema!==1||!Array.isArray(data.activeTweaks))throw new Error('La copia no es compatible con VortexTweaks. No se cambió ningún ajuste.');
+    if(!data||data.format!=='vortextweaks-settings'||data.schema!==1||!Array.isArray(data.activeTweaks))throw new Error('La copia no es compatible con NimboTweaks. No se cambió ningún ajuste.');
     const entries=JSON.parse(JSON.stringify(data.activeTweaks));
     for(const entry of entries){
       if(!entry||typeof entry.name!=='string'||!Array.isArray(entry.items))throw new Error('La copia contiene una entrada dañada. No se cambió ningún ajuste.');

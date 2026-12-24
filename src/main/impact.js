@@ -8,7 +8,7 @@ const groups=[
   ['bajo','Reduce la personalización de Inicio y búsqueda.',['privateStart']],
   ['medio','El portapapeles deja de compartirse entre dispositivos.',['localClipboard']],
   ['medio','Los avisos emergentes dejan de verse con el equipo bloqueado.',['lockAlerts']],
-  ['bajo','Modifica las consultas de red que realiza VortexTweaks.',['localNetwork','hideNetworkSoon','extendedTcp']],
+  ['bajo','Modifica las consultas de red que realiza NimboTweaks.',['localNetwork','hideNetworkSoon','extendedTcp']],
   ['bajo','Reduce el espacio recuperable al excluir archivos de la limpieza de temporales.',['keepLogs','keepInstallers','keepArchives']],
   ['alto','Elimina archivos temporales de forma permanente. La copia de ajustes no recupera archivos borrados.',['temp']],
   ['alto','Puede ocultar avisos importantes o impedir que el usuario vea una advertencia del sistema.',['notificationsOff','noLowDiskWarnings']],

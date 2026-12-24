@@ -1,4 +1,4 @@
-# VortexTweaks
+# NimboTweaks
 
 Aplicación de escritorio para Windows 10 y 11. Incluye perfiles reversibles, limpieza de temporales y gestión de programas de inicio.
 

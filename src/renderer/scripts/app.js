@@ -38,7 +38,7 @@ function ensureProfileUi(){
   overlay.className='profile-overlay';
   overlay.hidden=true;
   overlay.innerHTML=`<form class="profile-modal vortex-profile">
-    <div class="profile-cover"><span>VORTEXTWEAKS</span><button type="button" id="profile-cancel" aria-label="Cerrar perfil">×</button></div>
+    <div class="profile-cover"><span>NIMBOTWEAKS</span><button type="button" id="profile-cancel" aria-label="Cerrar perfil">×</button></div>
     <div class="profile-content">
       <div class="profile-banner"><img src="assets/vortex-icon-v2.png" alt=""><div><small id="profile-role">PERFIL LOCAL</small><h2 id="profile-title">Mi perfil</h2><p id="profile-since"></p></div></div>
       <div id="profile-device">
@@ -54,7 +54,7 @@ function ensureProfileUi(){
     if(!currentProfile||document.body.classList.contains('streamer-mode'))return;
     viewingCreator=creator&&!currentProfile.isOwner;
     $('profile-title').textContent=viewingCreator?'joaquin':currentProfile.username;
-    $('profile-role').textContent=creator||currentProfile.isOwner?'CREADOR DE VORTEXTWEAKS':'PERFIL LOCAL';
+    $('profile-role').textContent=creator||currentProfile.isOwner?'CREADOR DE NIMBOTWEAKS':'PERFIL LOCAL';
     $('profile-since').textContent=viewingCreator?'Perfil del creador':currentProfile.createdAt?'Miembro desde '+new Date(currentProfile.createdAt).toLocaleDateString('es'):'Cuenta local';
     $('profile-name').value=currentProfile.username;
     $('profile-edit').hidden=viewingCreator;
@@ -81,7 +81,7 @@ function ensureProfileUi(){
     finally{submit.disabled=false;}
   };
 }
-function toast(message,title='VortexTweaks',kind='info'){
+function toast(message,title='NimboTweaks',kind='info'){
   if(document.body.classList.contains('streamer-mode'))return;
   const stack=$('toast');
   const notice=document.createElement('article');
@@ -190,12 +190,12 @@ const newTweaks={
   "Limitar sugerencias por uso":["privacy","","Evita que Windows use las aplicaciones que abrís para personalizar Inicio y la búsqueda."],
   "Portapapeles solo en este equipo":["privacy","","Desactiva la sincronización del portapapeles entre dispositivos. Podés seguir usando el historial local."],
   "Ocultar avisos al bloquear":["privacy","","Oculta las notificaciones emergentes en la pantalla de bloqueo. Podés consultarlas al desbloquear Windows."],
-  "Consulta de red local":["network","","Al mostrar la conexión, VortexTweaks lee IP y DNS sin contactar al servidor de latencia. Las pruebas manuales siguen disponibles."],
-  "Ocultar la conexión a los 15 s":["network","","VortexTweaks vuelve a ocultar IP, DNS y latencia 15 segundos después de mostrarlos."],
+  "Consulta de red local":["network","","Al mostrar la conexión, NimboTweaks lee IP y DNS sin contactar al servidor de latencia. Las pruebas manuales siguen disponibles."],
+  "Ocultar la conexión a los 15 s":["network","","NimboTweaks vuelve a ocultar IP, DNS y latencia 15 segundos después de mostrarlos."],
   "Prueba TCP extendida":["network","","Amplía la prueba manual de estabilidad de 5 a 10 intentos y muestra la diferencia entre el tiempo mínimo y el máximo."],
-  "Conservar registros de diagnóstico":["cleanup","","Excluye archivos .log, .etl y .dmp del análisis y la limpieza de temporales de VortexTweaks."],
+  "Conservar registros de diagnóstico":["cleanup","","Excluye archivos .log, .etl y .dmp del análisis y la limpieza de temporales de NimboTweaks."],
   "Conservar instaladores":["cleanup","","Excluye paquetes .msi, .msix, .msp, .cab y ejecutables .exe de la limpieza de temporales."],
-  "Conservar archivos comprimidos":["cleanup","","Protege archivos .zip, .7z, .rar, .tar y .gz en la carpeta temporal cuando usás VortexTweaks."],
+  "Conservar archivos comprimidos":["cleanup","","Protege archivos .zip, .7z, .rar, .tar y .gz en la carpeta temporal cuando usás NimboTweaks."],
   "Pantalla en reposo a los 5 minutos en batería":["performance","","Apaga la pantalla tras cinco minutos sin actividad mientras usás batería. No suspende el equipo."],
   "Pantalla en reposo a los 30 minutos conectado":["performance","","Apaga la pantalla tras media hora sin actividad cuando el equipo está conectado a corriente."],
   "Suspender tras 1 hora conectado":["performance","","Suspende el equipo tras una hora sin actividad cuando está conectado a corriente. Guardá el trabajo antes de dejarlo sin supervisión."]
@@ -564,8 +564,8 @@ async function installedApps(){const apps=await ut.installedApps();const list=$(
 const loaders={home:stats,network:network,startup:startupItems,mem:processes,log:history,check:checkPc,uninstall:installedApps,appoptimizer:async()=>{await appOptimizer();if(!$('detect-apps')){const b=document.createElement('button');b.id='detect-apps';b.className='primary';b.textContent='Detectar apps abiertas';b.onclick=async()=>{b.disabled=true;try{const found=await ut.detectApps();toast(found.length?'Abiertas: '+found.join(', '):'No se detectaron apps compatibles abiertas.');}catch(e){toast(e.message);}finally{b.disabled=false;}};$('appoptimizer').querySelector('.intro').after(b);}}};
 const groups={performance:[['performance','Rendimiento'],['mem','Procesos']],network:[['network','Red y Wi-Fi'],['cleanup','Almacenamiento y limpieza']],system:[['system','Windows'],['privacy','Privacidad'],['startup','Inicio de Windows'],['log','Historial']],gaming:[['gaming','Modo juego'],['appoptimizer','Optimizador de apps']],tools:[['check','Chequeo de PC'],['uninstall','Desinstalar aplicaciones']]};
 titles.check=['DIAGNÓSTICO','Chequeo de PC'];titles.uninstall=['APLICACIONES','Desinstalar aplicaciones'];
-titles.plans=['VORTEXTWEAKS','Planes y ayuda'];
-titles.settings=['VORTEXTWEAKS','Configuración'];
+titles.plans=['NIMBOTWEAKS','Planes y ayuda'];
+titles.settings=['NIMBOTWEAKS','Configuración'];
 function openPlanSection(group,section){
   document.querySelector('.sidebar [data-v="optimize"]').click();
   showGroup(group);
@@ -650,7 +650,7 @@ function createOptimizationDialog(){
   dialog.className='optimization-dialog';
   dialog.setAttribute('aria-labelledby','optimization-title');
   dialog.setAttribute('aria-describedby','optimization-description');
-  dialog.innerHTML='<div class="optimization-panel"><header class="optimization-heading"><div><small>PERFILES VORTEXTWEAKS</small><h2 id="optimization-title">Optimizar tu PC</h2><p id="optimization-description">Elige Gaming, Streaming o Notebook. Puedes desactivar cada perfil después.</p></div><button type="button" id="optimization-close" aria-label="Cerrar optimización">×</button></header><div class="optimization-summary"><div class="optimization-state"><div><strong id="optimize-active-count">0 de 3</strong><span> perfiles en uso</span></div><p id="optimize-active-names">Todavía no hay perfiles iniciados</p></div><div class="optimization-tools"><button type="button" id="optimization-history">Ver historial</button><button type="button" id="optimization-backup">Guardar copia de ajustes</button></div></div><div class="grid profile-home-grid" id="profile-grid"></div></div>';
+  dialog.innerHTML='<div class="optimization-panel"><header class="optimization-heading"><div><small>PERFILES NIMBOTWEAKS</small><h2 id="optimization-title">Optimizar tu PC</h2><p id="optimization-description">Elige Gaming, Streaming o Notebook. Puedes desactivar cada perfil después.</p></div><button type="button" id="optimization-close" aria-label="Cerrar optimización">×</button></header><div class="optimization-summary"><div class="optimization-state"><div><strong id="optimize-active-count">0 de 3</strong><span> perfiles en uso</span></div><p id="optimize-active-names">Todavía no hay perfiles iniciados</p></div><div class="optimization-tools"><button type="button" id="optimization-history">Ver historial</button><button type="button" id="optimization-backup">Guardar copia de ajustes</button></div></div><div class="grid profile-home-grid" id="profile-grid"></div></div>';
   document.querySelector('#home .dashboard-grid').after(dialog);
   $('optimization-close').onclick=()=>dialog.close();
   $('optimization-backup').onclick=async()=>{try{toast((await ut.backup()).message,'Backup');}catch(error){toast(error.message,'Backup','warning');}};
@@ -714,7 +714,7 @@ function ensureHomeTools(){const info=document.querySelector('#home .info');if(!
   recommend.onclick=async()=>{const s=await ut.stats();const advice=[];if(s.ram>80)advice.push('liberar RAM y revisar Procesos');if(s.cpu>75)advice.push('cerrar apps pesadas antes de jugar');if(s.freeGB<25)advice.push('limpiar temporales');if(!advice.length)advice.push('Perfil Equilibrado');toast('Para tu PC: '+advice.join(' · '));};createOptimizationDialog();}
 function favoriteNames(){try{const saved=JSON.parse(localStorage.getItem('vortex-favorites')||'[]');return new Set(Array.isArray(saved)?saved.filter(name=>typeof name==='string'):[]);}catch{return new Set();}}
 function addFavorites(){const selected=favoriteNames();document.querySelectorAll('.tweak').forEach(card=>{const name=card.querySelector('h3')?.textContent;if(!name)return;let button=card.querySelector('.favorite-toggle');if(!button){const footer=card.querySelector('.tweak-footer');if(!footer)return;button=document.createElement('button');button.className='favorite-toggle';button.type='button';button.onclick=()=>{const next=favoriteNames();next.has(name)?next.delete(name):next.add(name);localStorage.setItem('vortex-favorites',JSON.stringify([...next]));addFavorites();};footer.prepend(button);}const active=selected.has(name);button.textContent=active?'★':'☆';button.title=active?'Quitar de favoritos':'Añadir a favoritos';button.setAttribute('aria-label',button.title+': '+name);button.setAttribute('aria-pressed',String(active));button.classList.toggle('is-favorite',active);});document.querySelectorAll('.tweak-toolbar').forEach(toolbar=>toolbar.nextElementSibling?.dispatchEvent(new Event('favorites-changed')));}
-function ensureSafeTools(){if(document.querySelector('#safe-tools'))return;const card=document.createElement('div');card.id='safe-tools';card.className='card info quick-tools';card.innerHTML='<h3>Herramientas rápidas</h3><p class="muted">Accesos seguros y reversibles para revisar tu equipo.</p>';const actions=document.createElement('div');actions.className='actions';[['taskmgr','Administrador de tareas'],['settings','Configuración de Windows'],['control','Panel de control'],['cleanmgr','Limpieza de disco']].forEach(([id,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{toast((await ut.openTool(id)).message);}catch(e){toast(e.message);}};actions.append(b);});const theme=document.createElement('button');theme.textContent='Cambiar tema';theme.onclick=()=>{document.body.classList.toggle('contrast-theme');localStorage.setItem('vortex-contrast',document.body.classList.contains('contrast-theme')?'1':'0');};const baseline=document.createElement('button');baseline.textContent='Guardar referencia';baseline.onclick=async()=>{localStorage.setItem('vortex-baseline',JSON.stringify(await ut.stats()));toast('Referencia guardada.');};const compare=document.createElement('button');compare.textContent='Comparar ahora';compare.onclick=async()=>{const old=JSON.parse(localStorage.getItem('vortex-baseline')||'null');if(!old){toast('Primero guarda una referencia.');return;}const now=await ut.stats();toast(`Cambio desde la referencia: CPU ${now.cpu-old.cpu} puntos · RAM ${now.ram-old.ram} puntos.`);};const exportFav=document.createElement('button');exportFav.textContent='Exportar favoritos';exportFav.onclick=()=>{const blob=new Blob([localStorage.getItem('vortex-favorites')||'[]'],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='VortexTweaks-favoritos.json';a.click();URL.revokeObjectURL(a.href);};const importFav=document.createElement('button');importFav.textContent='Importar favoritos';importFav.onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=()=>{const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data))throw new Error();localStorage.setItem('vortex-favorites',JSON.stringify(data.filter(x=>typeof x==='string')));addFavorites();toast('Favoritos importados.');}catch{toast('El archivo de favoritos no es válido.');}};reader.readAsText(file);};input.click();};actions.append(theme,baseline,compare,exportFav,importFav);card.append(actions);document.querySelector("#home").append(card);if(localStorage.getItem("vortex-contrast")==="1")document.body.classList.add('contrast-theme');}
+function ensureSafeTools(){if(document.querySelector('#safe-tools'))return;const card=document.createElement('div');card.id='safe-tools';card.className='card info quick-tools';card.innerHTML='<h3>Herramientas rápidas</h3><p class="muted">Accesos seguros y reversibles para revisar tu equipo.</p>';const actions=document.createElement('div');actions.className='actions';[['taskmgr','Administrador de tareas'],['settings','Configuración de Windows'],['control','Panel de control'],['cleanmgr','Limpieza de disco']].forEach(([id,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{toast((await ut.openTool(id)).message);}catch(e){toast(e.message);}};actions.append(b);});const theme=document.createElement('button');theme.textContent='Cambiar tema';theme.onclick=()=>{document.body.classList.toggle('contrast-theme');localStorage.setItem('vortex-contrast',document.body.classList.contains('contrast-theme')?'1':'0');};const baseline=document.createElement('button');baseline.textContent='Guardar referencia';baseline.onclick=async()=>{localStorage.setItem('vortex-baseline',JSON.stringify(await ut.stats()));toast('Referencia guardada.');};const compare=document.createElement('button');compare.textContent='Comparar ahora';compare.onclick=async()=>{const old=JSON.parse(localStorage.getItem('vortex-baseline')||'null');if(!old){toast('Primero guarda una referencia.');return;}const now=await ut.stats();toast(`Cambio desde la referencia: CPU ${now.cpu-old.cpu} puntos · RAM ${now.ram-old.ram} puntos.`);};const exportFav=document.createElement('button');exportFav.textContent='Exportar favoritos';exportFav.onclick=()=>{const blob=new Blob([localStorage.getItem('vortex-favorites')||'[]'],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='NimboTweaks-favoritos.json';a.click();URL.revokeObjectURL(a.href);};const importFav=document.createElement('button');importFav.textContent='Importar favoritos';importFav.onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=()=>{const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data))throw new Error();localStorage.setItem('vortex-favorites',JSON.stringify(data.filter(x=>typeof x==='string')));addFavorites();toast('Favoritos importados.');}catch{toast('El archivo de favoritos no es válido.');}};reader.readAsText(file);};input.click();};actions.append(theme,baseline,compare,exportFav,importFav);card.append(actions);document.querySelector("#home").append(card);if(localStorage.getItem("vortex-contrast")==="1")document.body.classList.add('contrast-theme');}
 let lastHealthAlert=0;
 function healthAlerts(){
   if(!visibleUi()||!profileStats||localStorage.getItem('vortex-health-alerts')==='0'||Date.now()-lastHealthAlert<60000)return;
@@ -727,7 +727,7 @@ async function ensureAuthUi(){
   document.body.classList.add('auth-mode');
   const overlay=document.createElement('div');
   overlay.className='auth-overlay auth-page';
-  overlay.innerHTML='<section class="auth-brand"><img src="assets/vortex-icon-v2.png" alt="VortexTweaks"><small>VORTEXTWEAKS</small><h1>Tu Windows,<br><em>bajo control.</em></h1><p>Configura tu cuenta local y accede a tus ajustes, perfiles y herramientas de optimización.</p></section><form class="auth-card"><small>PRIMER ACCESO</small><h2>Crear tu cuenta</h2><p>Completa tus datos para crear tu perfil de VortexTweaks.</p><label for="auth-user">Nombre de usuario</label><input id="auth-user" required maxlength="30" autocomplete="username" placeholder="Tu nombre de usuario"><label for="auth-email">Correo electrónico</label><input id="auth-email" required type="email" autocomplete="email" placeholder="correo@ejemplo.com"><label for="auth-password">Contraseña</label><input id="auth-password" type="password" minlength="8" autocomplete="new-password" required placeholder="Al menos 8 caracteres"><p class="auth-error" id="auth-error" role="alert"></p><button class="primary" type="submit" id="auth-submit">Crear cuenta y continuar</button><p class="auth-privacy">El perfil y la contraseña protegida se guardan en este equipo. Solo necesitas registrarte una vez.</p></form>';
+  overlay.innerHTML='<section class="auth-brand"><img src="assets/vortex-icon-v2.png" alt="NimboTweaks"><small>NIMBOTWEAKS</small><h1>Tu Windows,<br><em>bajo control.</em></h1><p>Configura tu cuenta local y accede a tus ajustes, perfiles y herramientas de optimización.</p></section><form class="auth-card"><small>PRIMER ACCESO</small><h2>Crear tu cuenta</h2><p>Completa tus datos para crear tu perfil de NimboTweaks.</p><label for="auth-user">Nombre de usuario</label><input id="auth-user" required maxlength="30" autocomplete="username" placeholder="Tu nombre de usuario"><label for="auth-email">Correo electrónico</label><input id="auth-email" required type="email" autocomplete="email" placeholder="correo@ejemplo.com"><label for="auth-password">Contraseña</label><input id="auth-password" type="password" minlength="8" autocomplete="new-password" required placeholder="Al menos 8 caracteres"><p class="auth-error" id="auth-error" role="alert"></p><button class="primary" type="submit" id="auth-submit">Crear cuenta y continuar</button><p class="auth-privacy">El perfil y la contraseña protegida se guardan en este equipo. Solo necesitas registrarte una vez.</p></form>';
   document.body.append(overlay);
   const form=overlay.querySelector('form');
   const submit=$('auth-submit');
@@ -745,7 +745,7 @@ async function ensureAuthUi(){
     submit.disabled=false;
     $('auth-user').focus();
   }catch(error){
-    $('auth-error').textContent='No se pudo consultar la cuenta. Cierra y vuelve a abrir VortexTweaks.';
+    $('auth-error').textContent='No se pudo consultar la cuenta. Cierra y vuelve a abrir NimboTweaks.';
     return;
   }
   form.onsubmit=async event=>{
@@ -761,7 +761,7 @@ async function ensureAuthUi(){
 function ensureNewTools(){
   const gaming=document.createElement('div');
   gaming.className='card info';
-  gaming.innerHTML='<small>GAMING</small><h3>Modo gaming automático</h3><p>Detecta juegos compatibles y activa el Modo de juego y el plan de alto rendimiento mientras juegas. Disponible mientras VortexTweaks está abierto.</p><div class="actions"><button id="gaming-auto-button" role="switch" aria-checked="false">Activar</button><span id="gaming-auto-status">Desactivado</span></div>';
+  gaming.innerHTML='<small>GAMING</small><h3>Modo gaming automático</h3><p>Detecta juegos compatibles y activa el Modo de juego y el plan de alto rendimiento mientras juegas. Disponible mientras NimboTweaks está abierto.</p><div class="actions"><button id="gaming-auto-button" role="switch" aria-checked="false">Activar</button><span id="gaming-auto-status">Desactivado</span></div>';
   $('home-optimize').after(gaming);
   const button=$('gaming-auto-button');
   const render=state=>{
@@ -831,7 +831,7 @@ function ensureSettings(){
   const applyAccent=async()=>{
     let color=accents[accent.value];
     if(accent.value==='windows'){
-      // Si Windows no entrega un color válido, se usa el azul de Vortex.
+      // Si Windows no entrega un color válido, se usa el azul de Nimbo.
       try{color=await ut.windowsAccent()||accents.blue;}catch{color=accents.blue;}
     }
     document.documentElement.style.setProperty('--accent',color);
@@ -865,7 +865,7 @@ function ensureMaintenance(){
   const panel=document.createElement('div');
   panel.className='card info';
   panel.id='maintenance-panel';
-  panel.innerHTML='<small>SEGURIDAD</small><h3>Copias y verificación</h3><p class="muted">Consulta las copias automáticas y comprueba los valores registrados por VortexTweaks en Windows.</p><div class="actions"><button id="backup-list">Ver copias guardadas</button><button id="verify-tweaks">Verificar ajustes activos</button></div><p id="maintenance-status" role="status"></p><ul id="maintenance-results"></ul>';
+  panel.innerHTML='<small>SEGURIDAD</small><h3>Copias y verificación</h3><p class="muted">Consulta las copias automáticas y comprueba los valores registrados por NimboTweaks en Windows.</p><div class="actions"><button id="backup-list">Ver copias guardadas</button><button id="verify-tweaks">Verificar ajustes activos</button></div><p id="maintenance-status" role="status"></p><ul id="maintenance-results"></ul>';
   $('home-optimize').after(panel);
   async function action(button,fn){
     button.disabled=true;

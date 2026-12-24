@@ -139,16 +139,16 @@ const ops={
     await installedApps.uninstall(app); logger.add('Desinstalar '+app.name,'Desinstalador iniciado'); return {message:'Desinstalador iniciado para '+app.name+'.'};
   },
   export:async()=>{
-    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'VortexTweaks-historial.json'});
+    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'NimboTweaks-historial.json'});
     if(!filePath) return {message:'Cancelado.'};
     fs.writeFileSync(filePath,JSON.stringify(logger.read(),null,2));
     return {message:'Historial exportado.'};
   },
   backup:async()=>{
-    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'VortexTweaks-backup.json',filters:[{name:'Copia de seguridad',extensions:['json']}]});
+    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'NimboTweaks-backup.json',filters:[{name:'Copia de seguridad',extensions:['json']}]});
     if(!filePath) return {message:'Cancelado.'};
     const settings=await tw.exportBackup();
-    fs.writeFileSync(filePath,JSON.stringify({app:'VortexTweaks',version:app.getVersion(),...settings,history:logger.read()},null,2));
+    fs.writeFileSync(filePath,JSON.stringify({app:'NimboTweaks',version:app.getVersion(),...settings,history:logger.read()},null,2));
     logger.add('Crear backup',filePath); return {message:'Backup creado correctamente.'};
   },
   restoreBackup:async()=>{
@@ -177,7 +177,7 @@ const automaticBackupPath = () => path.join(app.getPath('userData'),'auto-backup
 const backupFolder = () => path.join(app.getPath('userData'),'backups');
 
 function saveAutomaticBackup(){
-  backups.save(backupFolder(),automaticBackupPath(),{app:'VortexTweaks',version:app.getVersion(),...tw.exportBackup()});
+  backups.save(backupFolder(),automaticBackupPath(),{app:'NimboTweaks',version:app.getVersion(),...tw.exportBackup()});
 }
 
 async function updateGaming(){
@@ -230,7 +230,7 @@ Object.assign(ops,{
     if(typeof id!=='string'||!/^\d+-[a-f0-9-]+\.json$/i.test(id)) throw new Error('Copia no válida');
     const file=path.join(backupFolder(),id);
     if(!fs.existsSync(file)) throw new Error('Copia no encontrada');
-    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'VortexTweaks-backup-'+id});
+    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'NimboTweaks-backup-'+id});
     if(!filePath) return {message:'Cancelado.'};
     fs.copyFileSync(file,filePath);
     return {message:'Copia exportada. Puedes restaurarla desde Inicio.'};
@@ -259,7 +259,7 @@ Object.assign(ops,{
   },
   exportAutoBackup:async()=>{
     if(!fs.existsSync(automaticBackupPath())) return {message:'Todavía no hay una copia automática. Se creará antes del próximo cambio.'};
-    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'VortexTweaks-backup-automatico.json'});
+    const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'NimboTweaks-backup-automatico.json'});
     if(!filePath) return {message:'Cancelado.'};
     fs.copyFileSync(automaticBackupPath(),filePath);
     return {message:'Copia automática exportada.'};
