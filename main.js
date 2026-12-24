@@ -182,7 +182,7 @@ const ops={
     return attachIcons(entries,app);
   },
   uninstallApp:async app=>{
-    if(!app||!app.name) throw new Error('Aplicación no válida.');
+    app=installedApps.registered(app,await installedApps.list());
     if(!await confirm(`¿Desinstalar ${app.name}?`,`Editor: ${app.publisher||'desconocido'}\nVersión: ${app.version||'desconocida'}\n\nSe abrirá el desinstalador oficial de Windows. Esta acción puede quitar archivos y configuraciones de la aplicación.`)) return {message:'Cancelado. No se desinstaló nada.'};
     await installedApps.uninstall(app); logger.add('Desinstalar '+app.name,'Desinstalador iniciado'); return {message:'Desinstalador iniciado para '+app.name+'.'};
   },
