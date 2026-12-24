@@ -909,6 +909,14 @@ function ensureMaintenance(){
       return row(new Date(entry.date).toLocaleString('es')+' · '+entry.count+' perfiles o ajustes registrados',button);
     }));
   });
+  // Windows puede revertir ajustes al actualizarse: se comprueba al abrir (solo lectura) y se avisa.
+  ut.verifyTweaks().then(entries=>{
+    const lost=entries.filter(entry=>!entry.verified).length;
+    if(!lost)return;
+    const message='⚠ '+lost+(lost===1?' ajuste activo ya no coincide':' ajustes activos ya no coinciden')+' con Windows. Pulsa «Verificar ajustes activos» para ver cuáles.';
+    $('maintenance-status').textContent=message;
+    toast(message);
+  }).catch(()=>{});
   $('verify-tweaks').onclick=()=>action($('verify-tweaks'),async()=>{
     const entries=await ut.verifyTweaks();
     $('maintenance-status').textContent=entries.length?entries.filter(entry=>entry.verified).length+' de '+entries.length+' valores coinciden con Windows.':'No hay valores registrados que verificar.';
