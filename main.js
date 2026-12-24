@@ -70,6 +70,14 @@ const authLogin=({password})=>{const data=authRead();if(!data)throw new Error('P
 
 // Lista blanca: la interfaz solo puede pedir estas operaciones
 const ops={
+  pcStatus:async()=>{
+    const os=require('os');
+    return {
+      ...await require('./src/main/pcStatus').pcStatus(),
+      displays:require('electron').screen.getAllDisplays().map(d=>({width:Math.round(d.size.width*d.scaleFactor),height:Math.round(d.size.height*d.scaleFactor),hz:Math.round(d.displayFrequency||0),scale:Math.round(d.scaleFactor*100)})),
+      windows:{name:os.version(),build:os.release().split('.').pop()}
+    };
+  },
   installedGames:()=>require('./src/main/games').installedGames(),
   restorePoint:async()=>{const result=await createRestorePoint();logger.add('Punto de restauración',result.message);return result;},
   checkUpdates:()=>checkUpdates(autoUpdater,app.isPackaged),
@@ -183,7 +191,7 @@ const ops={
   },
   appCatalog:()=>Object.keys(appOptimizer.apps),
   detectApps:()=>appOptimizer.detect(),
-  openTool:async name=>{const tools={taskmgr:['taskmgr.exe',[]],settings:['cmd.exe',['/c','start','ms-settings:']],control:['control.exe',[]],cleanmgr:['cleanmgr.exe',[]],graphics:['cmd.exe',['/c','start','ms-settings:display-advancedgraphics']],refresh:['cmd.exe',['/c','start','ms-settings:display-advanced']],coreisolation:['cmd.exe',['/c','start','windowsdefender://coreisolation']],...Object.fromEntries(Object.entries({netstatus:'ms-settings:network-status',wifisettings:'ms-settings:network-wifi',datausage:'ms-settings:datausage',proxy:'ms-settings:network-proxy',firewall:'windowsdefender://network'}).map(([key,uri])=>[key,['cmd.exe',['/c','start',uri]]]))};if(!tools[name])throw new Error('Herramienta no permitida');return new Promise((resolve,reject)=>execFile(tools[name][0],tools[name][1],{windowsHide:true},e=>e?reject(e):resolve({message:'Herramienta abierta.'})));},
+  openTool:async name=>{const tools={taskmgr:['taskmgr.exe',[]],settings:['cmd.exe',['/c','start','ms-settings:']],control:['control.exe',[]],cleanmgr:['cleanmgr.exe',[]],graphics:['cmd.exe',['/c','start','ms-settings:display-advancedgraphics']],refresh:['cmd.exe',['/c','start','ms-settings:display-advanced']],coreisolation:['cmd.exe',['/c','start','windowsdefender://coreisolation']],...Object.fromEntries(Object.entries({netstatus:'ms-settings:network-status',windowsupdate:'ms-settings:windowsupdate',windowssecurity:'windowsdefender:',wifisettings:'ms-settings:network-wifi',datausage:'ms-settings:datausage',proxy:'ms-settings:network-proxy',firewall:'windowsdefender://network'}).map(([key,uri])=>[key,['cmd.exe',['/c','start',uri]]]))};if(!tools[name])throw new Error('Herramienta no permitida');return new Promise((resolve,reject)=>execFile(tools[name][0],tools[name][1],{windowsHide:true},e=>e?reject(e):resolve({message:'Herramienta abierta.'})));},
   optimizeApp:async name=>{const r=await appOptimizer.toggle(name,true);logger.add('Optimizar '+name,r.count?`${r.count} proceso(s)`:'No estaba abierto');return {message:r.count?`${name}: ${r.count} proceso(s) optimizado(s).`:`${name} no está abierto.`};},
   restoreAppPriority:async name=>{const r=await appOptimizer.toggle(name,false);logger.add('Restaurar prioridad '+name,`${r.count} proceso(s)`);return {message:r.count?`${name}: prioridad normal restaurada.`:`${name} no está abierto.`};}
 };
