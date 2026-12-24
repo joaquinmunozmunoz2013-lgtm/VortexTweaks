@@ -466,6 +466,7 @@ ut.catalog().then(async catalog=>{
 const titles={appoptimizer:['OPTIMIZADOR','Optimiza tus apps'],home:['RESUMEN','Tu equipo, de un vistazo'],gaming:['GAMING','Ajustes para jugar'],performance:['RENDIMIENTO','Controla la energía'],system:['SISTEMA','Ajustes del sistema'],privacy:['PRIVACIDAD','Toma el control'],network:['RED','Conectividad y diagnóstico'],cleanup:['LIMPIEZA','Mantenimiento rápido'],startup:['INICIO','Programas de inicio'],mem:['PROCESOS','Uso de memoria'],log:['HISTORIAL','Actividad reciente']};
 const usage={cpu:[],ram:[]};
 let metricMode='cpu';
+let hourMode=false;
 function drawUsage(){
   const canvas=$('usage-chart');
   const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -491,10 +492,11 @@ function drawUsage(){
     ctx.stroke();
   }
   ctx.setLineDash([]);
-  const first=right-(values.length-1)*(right-left)/29;
+  const span=hourMode?59:29;
+  const first=right-(values.length-1)*(right-left)/span;
   const current=values.at(-1);
   ctx.beginPath();
-  values.forEach((value,i)=>ctx.lineTo(first+i*(right-left)/29,y(value)));
+  values.forEach((value,i)=>ctx.lineTo(first+i*(right-left)/span,y(value)));
   ctx.strokeStyle=color;
   ctx.lineWidth=2.5;
   ctx.lineJoin='round';
@@ -517,6 +519,12 @@ function drawUsage(){
   $('metric-peak').textContent=Math.max(...values)+'%';
 }
 new ResizeObserver(drawUsage).observe($('usage-chart'));
+const rangeButton=document.createElement('button');
+rangeButton.type='button';
+rangeButton.id='chart-range';
+rangeButton.textContent='Ver última hora';
+rangeButton.onclick=()=>{hourMode=!hourMode;rangeButton.textContent=hourMode?'Ver en vivo':'Ver última hora';stats().catch(e=>toast(e.message));};
+$('usage-chart').before(rangeButton);
 function showComponents(c){$('components-list').replaceChildren(...[['Procesador',c.cpu],['Núcleos',String(c.cores)],['Memoria RAM',c.ramGB+' GB'],['GPU',c.gpu||'No disponible'],['Temperatura',c.temperature||'No disponible'],['Arquitectura',c.arch],['Plataforma',c.platform]].map(([k,v])=>{const d=document.createElement('div');d.className='component-row';d.innerHTML='<span>'+k+'</span><strong></strong>';d.querySelector('strong').textContent=v;return d;}));}
 async function stats(){
   const s=await ut.stats();
@@ -531,10 +539,10 @@ async function stats(){
   $('disk').textContent=s.freeGB+' GB';
   $('up').textContent=s.uptimeH+' h';
   $('info').textContent=document.body.classList.contains('streamer-mode')?'Información del equipo oculta.':s.info;
-  if(Array.isArray(s.history)&&s.history.length){
+  const points=hourMode?s.hour:s.history;
+  if(Array.isArray(points)&&points.length){
     for(const metric of ['cpu','ram']){
-      const values=s.history.map(point=>point[metric]);
-      usage[metric]=values.slice(-30);
+      usage[metric]=points.map(point=>point[metric]).slice(hourMode?-60:-30);
     }
   }
   if(!$('home').hidden){drawUsage();showComponents(s.components);}

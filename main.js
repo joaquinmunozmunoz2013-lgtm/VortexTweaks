@@ -19,10 +19,17 @@ function sampleMonitor(){
   monitorSample=sys.stats();
   monitorHistory.push({cpu:monitorSample.cpu,ram:monitorSample.ram});
   if(monitorHistory.length>30)monitorHistory.shift();
+  if(Date.now()-lastHourPoint>=60000){
+    lastHourPoint=Date.now();
+    hourHistory.push({cpu:monitorSample.cpu,ram:monitorSample.ram});
+    if(hourHistory.length>60)hourHistory.shift();
+  }
 }
+const hourHistory=[];
+let lastHourPoint=0;
 function monitorState(){
   if(!monitorSample)sampleMonitor();
-  return {...monitorSample,history:monitorHistory};
+  return {...monitorSample,history:monitorHistory,hour:hourHistory};
 }
 function scheduleMonitor(){
   try{sampleMonitor();}catch{}
@@ -63,6 +70,7 @@ const authLogin=({password})=>{const data=authRead();if(!data)throw new Error('P
 
 // Lista blanca: la interfaz solo puede pedir estas operaciones
 const ops={
+  installedGames:()=>require('./src/main/games').installedGames(),
   restorePoint:async()=>{const result=await createRestorePoint();logger.add('Punto de restauración',result.message);return result;},
   checkUpdates:()=>checkUpdates(autoUpdater,app.isPackaged),
   authState:()=>profileDetails(authRead()),
