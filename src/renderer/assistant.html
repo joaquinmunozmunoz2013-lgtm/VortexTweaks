@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+<title>Nimbo</title>
+<link rel="stylesheet" href="styles/assistant.css">
+</head>
+<body class="bubble">
+<div id="bubble">
+  <button type="button" id="open" aria-label="Abrir Nimbo"><span class="orb"><img src="assets/vortex-icon-v2.png" alt=""></span><span id="badge" hidden></span></button>
+</div>
+
+<div id="panel">
+  <header>
+    <span class="orb small"><img src="assets/vortex-icon-v2.png" alt=""></span>
+    <div class="title"><h1>Nimbo</h1><p id="state">Listo para ayudarte</p></div>
+    <button type="button" id="voice" aria-pressed="false">Voz no</button>
+    <button type="button" id="collapse" aria-label="Volver a burbuja">–</button>
+    <button type="button" id="close" aria-label="Cerrar Nimbo">✕</button>
+  </header>
+  <div class="meters" aria-label="Uso del equipo ahora">
+    <div>CPU <b id="cpu">…</b><progress id="cpu-bar" max="100" value="0"></progress></div>
+    <div>RAM <b id="ram">…</b><progress id="ram-bar" max="100" value="0"></progress></div>
+    <div>Libre <b id="free">…</b></div>
+  </div>
+  <nav role="tablist">
+    <button type="button" role="tab" data-tab="talk" aria-selected="true">Chat</button>
+    <button type="button" role="tab" data-tab="pc" aria-selected="false">Tu PC</button>
+    <button type="button" role="tab" data-tab="score" aria-selected="false">FPS</button>
+  </nav>
+
+  <section id="talk">
+    <ul id="chat" aria-live="polite"></ul>
+    <div class="chips" id="quick">
+      <button type="button">Juegos lentos</button><button type="button">Internet</button><button type="button">Liberar espacio</button><button type="button">Batería</button>
+    </div>
+    <form id="ask">
+      <input name="question" maxlength="200" placeholder="Pregúntame algo…" aria-label="Tu pregunta" required autocomplete="off">
+      <button type="submit" class="send" aria-label="Enviar">➤</button>
+    </form>
+  </section>
+
+  <section id="pc" hidden>
+    <p id="summary" role="status">Mirando los componentes…</p>
+    <button type="button" id="apply" class="main">Activar recomendados</button>
+    <p id="apply-status" role="status"></p>
+    <ul id="items"></ul>
+  </section>
+
+  <section id="score" hidden>
+    <p class="muted">Mira los FPS en tu juego antes y después de optimizar y anótalos aquí.</p>
+    <form id="fps">
+      <label>Juego <input name="game" required maxlength="60"></label>
+      <label>Antes <input name="before" type="number" min="1" max="1000" step="any" required></label>
+      <label>Después <input name="after" type="number" min="1" max="1000" step="any" required></label>
+      <button type="submit" class="main">Guardar</button>
+    </form>
+    <p id="fps-error" role="alert"></p>
+    <ul id="fps-list"></ul>
+  </section>
+</div>
+<script src="scripts/assistant.js"></script>
+</body>
+</html>

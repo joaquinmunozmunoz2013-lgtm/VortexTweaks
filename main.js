@@ -69,7 +69,85 @@ const authSetup=({username,email,password})=>{if(!/^[a-zA-Z0-9_.-]{3,30}$/.test(
 const authLogin=({password})=>{const data=authRead();if(!data)throw new Error('Primero debes crear tu cuenta local.');const valid=crypto.timingSafeEqual(Buffer.from(data.hash,'hex'),Buffer.from(authHash(password||'',data.salt),'hex'));if(!valid)throw new Error('Contraseña incorrecta.');return {username:data.username,email:data.email};};
 
 // Lista blanca: la interfaz solo puede pedir estas operaciones
+let assistant=null,quitting=false;
+// Solo el botón ✕ guarda «cerrada»: apagar la app no cuenta.
+const assistantFile=()=>path.join(app.getPath('userData'),'asistente.json');
+const readAssistant=()=>{try{return JSON.parse(fs.readFileSync(assistantFile(),'utf8'));}catch{return {};}};
+const saveAssistant=changes=>fs.writeFileSync(assistantFile(),JSON.stringify({...readAssistant(),...changes}));
+// La ventana flotante solo puede pedir esto; aplicar ajustes queda en la ventana principal.
+const ASSISTANT_OPS=['assistantClose','ask','assistantStats','assistantApply','advise','fpsList','fpsAdd','assistantCollapse','showTweak'];
+let assistantLaptop=null;
+const assistantHistory=[],assistantSent={};
+// Burbuja o panel: la esquina inferior derecha no se mueve.
+function sizeAssistant(collapsed){
+  const b=assistant.getBounds(),area=require('electron').screen.getDisplayMatching(b).workArea;
+  const width=collapsed?92:390,height=collapsed?92:Math.min(680,area.height);
+  const x=Math.min(Math.max(area.x,b.x+b.width-width),area.x+area.width-width);
+  const y=Math.min(Math.max(area.y,b.y+b.height-height),area.y+area.height-height);
+  assistant.setBounds({x,y,width,height});
+}
+function openAssistant(expand){
+  saveAssistant({open:true});
+  if(assistant&&!assistant.isDestroyed()){assistant.show();if(expand)assistant.webContents.send('assistant-expand');return;}
+  const area=require('electron').screen.getPrimaryDisplay().workArea;
+  assistant=new BrowserWindow({width:92,height:92,x:area.x+area.width-108,y:area.y+area.height-108,frame:false,transparent:true,thickFrame:false,hasShadow:false,resizable:false,alwaysOnTop:true,skipTaskbar:true,maximizable:false,fullscreenable:false,title:'Nimbo',icon:path.join(__dirname,'src/renderer/assets/vortex-icon-v2.png'),
+    webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  assistant.removeMenu();
+  assistant.webContents.on('will-navigate',e=>e.preventDefault());
+  assistant.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  assistant.on('closed',()=>{assistant=null;});
+  if(expand)assistant.webContents.once('did-finish-load',()=>assistant.webContents.send('assistant-expand'));
+  assistant.loadFile('src/renderer/assistant.html');
+}
 const ops={
+  assistantOpen:()=>{openAssistant(true);},
+  assistantClose:()=>{saveAssistant({open:false});assistant?.close();},
+  assistantCollapse:collapsed=>{if(assistant)sizeAssistant(collapsed===true);},
+  advise:async()=>{
+    // Saber si es portátil tarda varios segundos: se mira una vez.
+    assistantLaptop??=ops.pcStatus().then(status=>Boolean(status.battery),()=>false);
+    const laptop=await assistantLaptop,stats=sys.stats();
+    return require('./src/main/advisor').recommend({...stats.components,laptop,freeGB:stats.freeGB});
+  },
+  assistantStats:()=>{
+    const {cpu,ram,freeGB,score}=sys.stats();
+    assistantHistory.push({cpu,ram,freeGB});if(assistantHistory.length>3)assistantHistory.shift();
+    return {cpu,ram,freeGB,score,alert:require('./src/main/advisor').alerts(assistantHistory,assistantSent,Date.now())};
+  },
+  ask:async question=>{
+    const advisor=require('./src/main/advisor'),text=String(question??'').slice(0,200),about=advisor.topic(text);
+    return advisor.reply(text,{
+      advice:await ops.advise(),stats:sys.stats(),names:Object.keys(tweaks.BUTTONS),
+      ping:about==='network'?await net.info(await tw.preferences()).then(n=>n.localOnly?null:n.ms,()=>null):null,
+      caches:about==='disk'?await require('./src/main/caches').scan():[]
+    });
+  },
+  assistantApply:async()=>{
+    // La lista se calcula aquí, no la manda la ventana. Borrar archivos queda fuera.
+    const {items}=await ops.advise(),active=tw.pending(),blocked=unavailableSettings();
+    const names=items.map(i=>i.name).filter(name=>!tweaks.BUTTONS[name].includes('temp')&&!active.includes(name)&&!blocked.includes(name));
+    if(!names.length)return {message:'Los recomendados ya están activos.'};
+    const {response}=await dialog.showMessageBox(assistant,{type:'question',buttons:['Cancelar','Activar'],defaultId:0,cancelId:0,message:'¿Activar '+names.length+' ajustes recomendados?',detail:names.join('\n')+'\n\nPuedes apagar cada uno después desde la app.'});
+    if(response!==1)return {message:'Cancelado. No se cambió nada.'};
+    let ok=0,failed=0;
+    for(const name of names){
+      try{const {results=[]}=await launch(name);if(results.every(r=>r.ok))ok++;else failed++;}catch{failed++;}
+    }
+    if(!win.isDestroyed())win.webContents.send('profiles-changed');
+    return {message:ok+' activados'+(failed?', '+failed+' con error (mira el Historial)':'')+'.'};
+  },
+  fpsList:()=>readAssistant().fps||[],
+  fpsAdd:entry=>{
+    const fps=require('./src/main/advisor').addFps(readAssistant().fps,entry);
+    saveAssistant({fps});
+    return fps;
+  },
+  showTweak:name=>{
+    if(typeof name!=='string'||win.isDestroyed())return;
+    if(win.isMinimized())win.restore();
+    win.show();win.focus();
+    win.webContents.send('show-tweak',name);
+  },
   scanCaches:()=>require('./src/main/caches').scan(),
   cleanCaches:async ids=>{
     const caches=require('./src/main/caches'),mb=bytes=>(bytes/1e6).toFixed(1)+' MB';
@@ -396,7 +474,8 @@ app.whenReady().then(()=>{
   }
   tw=tweaks.create({file:path.join(app.getPath('userData'),'copia.json'),cleaner,net});
   for(const [name,fn] of Object.entries(ops)) ipcMain.handle(name,(e,arg)=>{
-    if(e.sender!==win.webContents) throw new Error('Origen no permitido');
+    const fromAssistant=assistant&&e.sender===assistant.webContents&&ASSISTANT_OPS.includes(name);
+    if(e.sender!==win.webContents&&!fromAssistant) throw new Error('Origen no permitido');
     return fn(arg);
   });
   win=new BrowserWindow({width:1100,height:720,minWidth:760,backgroundColor:'#0a0a14',autoHideMenuBar:true,icon:path.join(__dirname,'src/renderer/assets/vortex-icon-v2.png'),
@@ -409,6 +488,8 @@ app.whenReady().then(()=>{
   for(const event of ['minimize','restore','show','hide'])win.on(event,reportVisibility);
   win.webContents.on('did-finish-load',reportVisibility);
   win.loadFile('src/renderer/index.html');
+  win.on('closed',()=>{quitting=true;assistant?.destroy();});
+  if(readAssistant().open!==false)win.webContents.once('did-finish-load',()=>openAssistant(false));
   createTray();
   scheduleMonitor();
   updateGaming();
@@ -425,4 +506,5 @@ app.on('before-quit',event=>{
   });
 });
 app.on('window-all-closed',()=>app.quit());
+app.on('before-quit',()=>{quitting=true;});
 app.on('before-quit',()=>{automaticRam.configure({enabled:false,minutes:2});clearTimeout(monitorTimer);});
