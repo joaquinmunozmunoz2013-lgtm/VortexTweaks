@@ -148,6 +148,17 @@ const ops={
     win.show();win.focus();
     win.webContents.send('show-tweak',name);
   },
+  missingDrivers:()=>require('./src/main/drivers').missing(),
+  driverUpdates:()=>require('./src/main/drivers').updates(),
+  openDriverSettings:()=>require('electron').shell.openExternal('ms-settings:windowsupdate-optionalupdates'),
+  installDriver:async id=>{
+    const drivers=require('./src/main/drivers');
+    if(!drivers.isId(id))throw new Error('Driver no válido');
+    if(!await confirm('¿Descargar e instalar este driver?','Lo entrega Windows Update y se aceptan sus términos de licencia. Windows pedirá permiso de administrador. Un driver puede fallar: conviene crear antes un punto de restauración.'))return {message:'Cancelado. No se instaló nada.'};
+    const result=await drivers.install(id);
+    logger.add('Driver',result.message);
+    return result;
+  },
   scanCaches:()=>require('./src/main/caches').scan(),
   cleanCaches:async ids=>{
     const caches=require('./src/main/caches'),mb=bytes=>(bytes/1e6).toFixed(1)+' MB';
