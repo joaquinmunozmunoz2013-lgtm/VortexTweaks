@@ -354,6 +354,11 @@ function startGameProfiles(){
   gameProfiles.tick();
   setInterval(()=>gameProfiles.tick(),15000);
 }
+async function buildProReport(){
+  const [status,missing]=await Promise.all([ops.pcStatus(),require('./src/main/drivers').missing().catch(()=>null)]);
+  const stats=sys.stats(),pro=require('./src/main/proReport');
+  return {report:pro.evaluate({status,stats,missing,systemDrive:(process.env.SystemDrive||'C:')[0]}),components:stats.components,pro};
+}
 function unavailableSettings(){
   return /\bHome\b/i.test(require('os').version())?['Sin historial de búsqueda del Explorador','No registrar documentos remotos']:[];
 }
@@ -400,6 +405,19 @@ Object.assign(ops,{
   // Instalación silenciosa y vuelve a abrir la app.
   installUpdate:()=>autoUpdater.quitAndInstall(true,true),
   verifyTweaks:()=>tw.verify(),
+  proReport:async()=>(await buildProReport()).report,
+  proExport:async()=>{
+    const {report,components,pro}=await buildProReport();
+    const {canceled,filePath}=await dialog.showSaveDialog(win,{defaultPath:'NimboTweaks-informe.html',filters:[{name:'Informe',extensions:['html']}]});
+    if(canceled||!filePath)return {message:'No se guardó el informe.'};
+    fs.writeFileSync(filePath,pro.html(report,components),'utf8');
+    return {message:'Informe guardado.'};
+  },
+  openWindowsPage:page=>{
+    const target={security:'windowsdefender:',update:'ms-settings:windowsupdate'}[page];
+    if(!target)throw new Error('Página no permitida');
+    return require('electron').shell.openExternal(target);
+  },
   gameProfiles:()=>gameState(),
   addGameProfile:async chosen=>{
     const {canceled,filePaths}=await dialog.showOpenDialog(win,{title:'Elige el .exe del juego',properties:['openFile'],filters:[{name:'Programas',extensions:['exe']}]});
