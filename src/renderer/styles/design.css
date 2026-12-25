@@ -1,0 +1,66 @@
+/* Rediseño 2: grafito y cobre, listas ordenadas, sin brillos. Se carga al final. */
+
+/* Fondo quieto */
+html main.is-home::before,html main.is-home::after{display:none}
+
+/* Un solo acento en todas las categorías */
+html[data-theme] :is(#gaming,#network,#performance,#system,#privacy,#cleanup,[data-group]){--category:var(--ink-accent)}
+html body::before,body .ambient,#bg,.ripple,.home-overview .hero::after,.metrics article::before{display:none!important}
+html[data-theme] button,html[data-theme] button:hover:enabled{box-shadow:none}
+html[data-theme] #ring{box-shadow:none}
+
+/* Menú siempre visible, con nombres */
+@media (min-width:661px){
+  html[data-theme] .sidebar,html[data-theme] .sidebar:hover{width:216px;box-shadow:none;transition:none;border-right:1px solid var(--line)}
+  html[data-theme] body>main,body:not(.auth-mode)>main{margin-left:216px}
+  body.auth-mode>main{margin-left:0}
+  .sidebar .nav-text,.sidebar .brand>div,.sidebar .nav-label{opacity:1!important}
+}
+html[data-theme] .sidebar nav button{min-height:40px;padding:8px 10px;border-radius:8px;font-weight:500}
+html[data-theme] .sidebar nav button.on{box-shadow:none;border-color:transparent;font-weight:650}
+
+/* Encabezados */
+html[data-theme] .intro small,html[data-theme] .card>small{display:none}
+html[data-theme] .intro h2{font-size:26px;letter-spacing:-.02em;margin-bottom:4px}
+html[data-theme] .card,html[data-theme] .card:hover{border-radius:10px;border:1px solid var(--line);box-shadow:none;background:var(--panel)}
+html[data-theme] .home-overview .hero{background:var(--panel)}
+
+/* Ajustes como lista, uno por fila */
+html[data-theme] .grid:has(>.tweak){grid-template-columns:1fr;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+html[data-theme] .grid>.tweak,html[data-theme] .grid>.tweak.is-on,html[data-theme] .grid>.tweak:hover{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-content:center;padding:14px 18px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;transform:none;box-shadow:none}
+html[data-theme] .grid>.tweak:hover{background:var(--control)}
+html[data-theme] .grid>.tweak.is-on{background:var(--tint)}
+html[data-theme] .grid>.tweak[hidden]{display:none}
+html[data-theme] .grid>.tweak>:not(.tweak-footer){grid-column:1}
+html[data-theme] .grid>.tweak .tweak-title{margin:0 0 3px}
+html[data-theme] .grid>.tweak .tweak-title .icon{display:none}
+html[data-theme] .grid>.tweak p{margin:0;max-width:75ch}
+html[data-theme] .grid>.tweak small.tweak-detail{display:none}
+html[data-theme] .grid>.tweak .tweak-footer{grid-column:2;grid-row:1/span 4;align-self:center;border:0;padding:0;margin:0}
+html[data-theme] .grid .new-tweak>.tweak-title::after,html[data-theme] .grid .new-badge{display:none}
+
+/* Estado del equipo: filas, no cajas dentro de una caja */
+.status-grid{grid-template-columns:repeat(auto-fit,minmax(360px,1fr));column-gap:32px;row-gap:0}
+html[data-theme] .status-tile{display:grid;grid-template-columns:120px minmax(0,1fr);align-content:center;gap:2px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0}
+.status-tile>*{grid-column:2;margin:0}
+html[data-theme] .status-tile h4{grid-column:1;grid-row:1/span 3;align-self:center;margin:0;font-size:13px}
+.status-tile strong{font-size:15px}
+.status-tile p{margin:0;font-size:13px}
+.status-tile progress{height:4px;margin:4px 0;max-width:260px}
+
+/* Un solo color para las cifras */
+html[data-theme] .metrics article,html[data-theme] .metrics article:nth-child(n){--meter:var(--ink-accent)}
+html[data-theme] .metrics article small{color:var(--muted)}
+
+/* Panel profesional primero */
+#check:not([hidden]){display:flex;flex-direction:column;gap:12px}
+#check>.intro{order:-2}
+#check>.pro{order:-1}
+html[data-theme] .pro-head,html[data-theme] #pro-items{border-radius:10px}
+
+/* Todo era «Nuevo»: la etiqueta no decía nada */
+html[data-theme] .grid .tweak .new-label{display:none}
+
+/* Las cifras necesitan su nombre; el dueño ya sale en la tarjeta de la cuenta */
+html[data-theme] .metrics article>small{display:block}
+html[data-theme] #owner-profile{display:none}

@@ -7,7 +7,7 @@
   const shortcuts=[
     ['optimize','Optimizar',()=>openOptimization()],
     ['cleanup','Limpieza',()=>document.querySelector('[data-v="cleanup"]').click()],
-    ['check','Chequeo de PC',()=>document.querySelector('[data-v="check"]').click()],
+    ['check','Panel profesional',()=>document.querySelector('[data-v="check"]').click()],
     ['uninstall','Desinstalar aplicaciones',()=>document.querySelector('[data-v="uninstall"]').click()],
     ['memory','Procesos',()=>openPlanSection('performance','mem')],
     ['backup','Copias guardadas',()=>{const button=document.getElementById('backup-list');button.focus();button.click();}]

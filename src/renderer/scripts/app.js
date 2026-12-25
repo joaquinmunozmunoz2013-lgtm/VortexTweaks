@@ -602,7 +602,7 @@ function formatAppSize(sizeKB) {
 async function installedApps(){const apps=await ut.installedApps();const list=$("apps-list");list.classList.add("app-card-list");list.replaceChildren(...(apps.length?apps.map(a=>{const item=document.createElement("li");item.className="installed-app-card";item.dataset.name=a.name;item.dataset.size=Number(a.sizeKB)||0;const logo=document.createElement("div");logo.className="app-logo";const image=document.createElement("img");image.src=a.icon||"assets/app-logos/default.svg";image.onerror=()=>{image.onerror=null;image.src="assets/app-logos/default.svg";};image.alt="Logo de "+a.name;logo.append(image);const info=document.createElement("div");info.className="app-meta";const title=document.createElement("strong");title.textContent=a.name;const detail=document.createElement("span");detail.textContent=`${a.publisher||"Editor desconocido"}${a.version?" · v"+a.version:""}`;const size=document.createElement("span");size.className="app-size";size.textContent=formatAppSize(a.sizeKB);size.title="Tamaño estimado registrado por Windows";info.append(title,detail,size);const b=document.createElement("button");b.className="danger-button";b.textContent="Desinstalar";b.onclick=async()=>{b.disabled=true;try{toast((await ut.uninstallApp(a)).message);setTimeout(()=>installedApps().catch(e=>toast(e.message)),1000);}catch(e){toast(e.message);}finally{b.disabled=false;}};item.append(logo,info,b);return item;}):[row("No se encontraron aplicaciones registradas.")]));filterInstalledApps();}async function appOptimizer(){const grid=$('appoptimizer-grid');if(grid.children.length)return;const names=await ut.appCatalog();for(const name of names){const card=document.createElement('article');card.className='card tweak';const h=document.createElement('h3');h.textContent=name;const p=document.createElement('p');p.textContent='Cambia temporalmente la prioridad mientras está abierta y permite restaurarla.';const actions=document.createElement('div');actions.className='actions';const b=document.createElement('button');b.textContent='Optimizar';b.onclick=async()=>{b.disabled=true;try{toast((await ut.optimizeApp(name)).message);}catch(e){toast(e.message);}finally{b.disabled=false;}};const restore=document.createElement('button');restore.textContent='Restaurar';restore.onclick=async()=>{restore.disabled=true;try{toast((await ut.restoreAppPriority(name)).message);}catch(e){toast(e.message);}finally{restore.disabled=false;}};actions.append(b,restore);card.dataset.impact='medio';card.append(h,p,impactBadge({level:'medio',reason:'Aumentar temporalmente la prioridad puede reducir recursos disponibles para otras aplicaciones.'}),actions);grid.append(card);}}
 const loaders={home:stats,network:network,startup:startupItems,mem:processes,log:history,check:checkPc,uninstall:installedApps,appoptimizer:async()=>{await appOptimizer();if(!$('detect-apps')){const b=document.createElement('button');b.id='detect-apps';b.className='primary';b.textContent='Detectar apps abiertas';b.onclick=async()=>{b.disabled=true;try{const found=await ut.detectApps();toast(found.length?'Abiertas: '+found.join(', '):'No se detectaron apps compatibles abiertas.');}catch(e){toast(e.message);}finally{b.disabled=false;}};$('appoptimizer').querySelector('.intro').after(b);}}};
 const groups={performance:[['performance','Rendimiento'],['mem','Procesos']],network:[['network','Red y Wi-Fi'],['cleanup','Almacenamiento y limpieza']],system:[['system','Windows'],['privacy','Privacidad'],['startup','Inicio de Windows'],['log','Historial']],gaming:[['gaming','Modo juego'],['appoptimizer','Optimizador de apps']],tools:[['check','Chequeo de PC'],['uninstall','Desinstalar aplicaciones']]};
-titles.check=['DIAGNÓSTICO','Chequeo de PC'];titles.uninstall=['APLICACIONES','Desinstalar aplicaciones'];
+titles.check=['DIAGNÓSTICO','Panel profesional'];titles.uninstall=['APLICACIONES','Desinstalar aplicaciones'];
 titles.plans=['NIMBOTWEAKS','Planes y ayuda'];
 titles.settings=['NIMBOTWEAKS','Configuración'];
 function openPlanSection(group,section){
@@ -839,7 +839,7 @@ function ensureNewTools(){
   };
 }
 function ensureSettings(){
-  const accents={blue:'#72a7ff',violet:'#b49aff',green:'#63d5aa',red:'#ff8d9a',windows:'#72a7ff'};
+  const accents={copper:'#d5905f',blue:'#72a7ff',violet:'#b49aff',green:'#63d5aa',red:'#ff8d9a',windows:'#72a7ff'};
   const accent=$('settings-accent');
   const background=$('settings-background');
   const animations=$('settings-motion');
@@ -866,7 +866,9 @@ function ensureSettings(){
       $('toast').textContent='';
     } else if(!$('home').hidden) stats().catch(()=>{});
   };
-  accent.value=Object.hasOwn(accents,localStorage.getItem('vortex-accent'))?localStorage.getItem('vortex-accent'):'blue';
+  // El rediseño estrena color una sola vez; después manda lo que elija la persona.
+  if(localStorage.getItem('nimbo-design')!=='3'){localStorage.setItem('vortex-accent','copper');localStorage.setItem('nimbo-design','3');}
+  accent.value=Object.hasOwn(accents,localStorage.getItem('vortex-accent'))?localStorage.getItem('vortex-accent'):'copper';
   const applyAccent=async()=>{
     let color=accents[accent.value];
     if(accent.value==='windows'){
