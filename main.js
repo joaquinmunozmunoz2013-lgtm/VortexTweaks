@@ -418,6 +418,14 @@ Object.assign(ops,{
     if(!target)throw new Error('Página no permitida');
     return require('electron').shell.openExternal(target);
   },
+  setAppIcon:dataUrl=>{
+    const appIcon=require('./src/main/appIcon'),png=appIcon.decode(dataUrl),image=nativeImage.createFromBuffer(png);
+    win.setIcon(image);
+    tray?.setImage(image.resize({width:16,height:16}));
+    if(!app.isPackaged)return {shortcuts:0};
+    const folders=[app.getPath('desktop'),path.join(app.getPath('appData'),'Microsoft/Windows/Start Menu/Programs')];
+    return {shortcuts:appIcon.relink({shell:require('electron').shell,folders,exe:process.execPath,dir:app.getPath('userData'),png})};
+  },
   gameProfiles:()=>gameState(),
   addGameProfile:async chosen=>{
     const {canceled,filePaths}=await dialog.showOpenDialog(win,{title:'Elige el .exe del juego',properties:['openFile'],filters:[{name:'Programas',extensions:['exe']}]});

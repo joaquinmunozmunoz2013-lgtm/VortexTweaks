@@ -64,3 +64,31 @@ html[data-theme] .grid .tweak .new-label{display:none}
 /* Las cifras necesitan su nombre; el dueño ya sale en la tarjeta de la cuenta */
 html[data-theme] .metrics article>small{display:block}
 html[data-theme] #owner-profile{display:none}
+
+/* Un solo juego de iconos, de línea */
+.ni{width:20px;height:20px;flex:none}
+html[data-theme] .sidebar .nav-icon{font-size:0}
+.metrics article::after{display:none}
+.metrics article>.ni{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--ink-accent)}
+html[data-theme] #home-search-slot::before{content:"";width:16px;height:16px;top:12px;background:var(--muted);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M20 20l-4.5-4.5'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-theme] .home-overview .actions .primary::before{content:none}
+
+/* El menú ya lleva las categorías: sobran las pestañas de arriba */
+.category-main{display:none}
+html[data-theme] #category-tabs{background:transparent;border:0;padding:0}
+html[data-theme] .sidebar nav{gap:2px}
+html[data-theme] .sidebar .nav-label{margin:14px 0 4px}
+html[data-theme] .sidebar nav button{min-height:36px;padding:6px 10px}
+html[data-theme] .sidebar-foot{position:static;margin-top:auto}
+html[data-theme] .sidebar{display:flex;flex-direction:column;overflow-y:auto}
+
+/* Inicio más corto: cada dato una sola vez */
+.home-overview>.home-account{display:none}
+html[data-theme] .home-overview{grid-template-columns:minmax(0,1fr)}
+#home .card:has(>#info){display:none}
+.dashboard-grid>.card.info{order:3;grid-column:1/-1}
+
+/* Perfil por juego sin el marco del navegador; pie legible en claro y oscuro */
+html[data-theme] #gaming fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 16px}
+html[data-theme] #gaming legend{padding:0 6px;color:var(--muted)}
+html[data-theme] .sidebar-foot,html[data-theme] .sidebar-foot *{color:var(--muted)}
