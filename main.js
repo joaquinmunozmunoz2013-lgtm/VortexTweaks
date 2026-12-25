@@ -341,6 +341,19 @@ async function updateGaming(){
   })().catch(error=>{gamingStatus=error.message;}).finally(()=>{gamingTask=null;});
   return gamingTask;
 }
+let gameProfiles=null;
+const gameState=()=>({choices:require('./src/main/gameProfiles').CHOICES,games:gameProfiles.list()});
+function startGameProfiles(){
+  gameProfiles=require('./src/main/gameProfiles').create({
+    file:path.join(app.getPath('userData'),'juegos.json'),tw,buttons:tweaks.BUTTONS,apply:saveAutomaticBackup,
+    changed:(name,on,results=[])=>{
+      logger.add(name,on?results.map(r=>r.label+': '+(r.ok?'correcto':'falló')).join('; '):'Ajustes deshechos');
+      if(!win.isDestroyed())win.webContents.send('profiles-changed');
+    }
+  });
+  gameProfiles.tick();
+  setInterval(()=>gameProfiles.tick(),15000);
+}
 function unavailableSettings(){
   return /\bHome\b/i.test(require('os').version())?['Sin historial de búsqueda del Explorador','No registrar documentos remotos']:[];
 }
@@ -387,6 +400,13 @@ Object.assign(ops,{
   // Instalación silenciosa y vuelve a abrir la app.
   installUpdate:()=>autoUpdater.quitAndInstall(true,true),
   verifyTweaks:()=>tw.verify(),
+  gameProfiles:()=>gameState(),
+  addGameProfile:async chosen=>{
+    const {canceled,filePaths}=await dialog.showOpenDialog(win,{title:'Elige el .exe del juego',properties:['openFile'],filters:[{name:'Programas',extensions:['exe']}]});
+    if(!canceled){gameProfiles.add(filePaths[0],chosen);await gameProfiles.tick();}
+    return gameState();
+  },
+  removeGameProfile:async exe=>{gameProfiles.remove(exe);await gameProfiles.tick();return gameState();},
   gamingAutoState:()=>({enabled:automaticGaming,status:gamingStatus}),
   gamingAutoSet:async enabled=>{
     automaticGaming=enabled===true;
@@ -505,13 +525,14 @@ app.whenReady().then(()=>{
   scheduleMonitor();
   updateGaming();
   setInterval(updateGaming,15000);
+  startGameProfiles();
 });
 let quittingAfterRestore=false;
 app.on('before-quit',event=>{
-  if(quittingAfterRestore||!tw||(!gamingTask&&!tw.pending().includes(automaticProfile))) return;
+  if(quittingAfterRestore||!tw||(!gamingTask&&!tw.pending().includes(automaticProfile)&&!gameProfiles?.active().length)) return;
   event.preventDefault();
   automaticGaming=false;
-  Promise.resolve(gamingTask).then(updateGaming).finally(()=>{
+  Promise.resolve(gamingTask).then(updateGaming).then(()=>gameProfiles?.tick(true)).finally(()=>{
     quittingAfterRestore=true;
     app.quit();
   });
