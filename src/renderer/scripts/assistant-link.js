@@ -1,7 +1,6 @@
 // En la ventana principal: botón para abrir el asistente y salto al ajuste que recomienda.
 (()=>{
   const button=Object.assign(document.createElement('button'),{type:'button',id:'assistant-open',textContent:'Nimbo'});
-  button.style.cssText='position:fixed;right:18px;bottom:18px;z-index:50';
   button.onclick=()=>window.ut.assistantOpen();
   document.body.append(button);
   window.ut.onShowTweak(name=>{

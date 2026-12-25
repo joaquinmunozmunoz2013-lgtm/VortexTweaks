@@ -92,3 +92,7 @@ html[data-theme] .home-overview{grid-template-columns:minmax(0,1fr)}
 html[data-theme] #gaming fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 16px}
 html[data-theme] #gaming legend{padding:0 6px;color:var(--muted)}
 html[data-theme] .sidebar-foot,html[data-theme] .sidebar-foot *{color:var(--muted)}
+
+/* El botón de Nimbo vive al pie del menú: flotando tapaba los interruptores */
+#assistant-open{position:fixed;right:18px;bottom:18px;z-index:50}
+@media(min-height:720px) and (min-width:900px){html[data-theme] #assistant-open{position:fixed;left:12px;right:auto;bottom:90px;width:191px}}
