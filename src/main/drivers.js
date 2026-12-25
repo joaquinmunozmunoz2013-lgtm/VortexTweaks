@@ -1,7 +1,7 @@
 // Drivers: lo que falta lo dice el Administrador de dispositivos; las versiones nuevas, Windows Update.
 const {execFile}=require('child_process');
 
-const run=(script,timeout=900000)=>new Promise((resolve,reject)=>{
+const run=(script,timeout=7200000)=>new Promise((resolve,reject)=>{
   execFile('powershell.exe',['-NoProfile','-NonInteractive','-Command',"$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8;"+script],
     {windowsHide:true,timeout,encoding:'utf8',maxBuffer:4e6},(error,stdout)=>error?reject(error):resolve(stdout));
 });
@@ -37,7 +37,7 @@ const RESULTS={0:'Driver instalado.',10:'Driver instalado. Reinicia el PC para t
 
 async function install(id,exec=run){
   const encoded=Buffer.from(installScript(id),'utf16le').toString('base64');
-  const out=await exec("try{$p=Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','"+encoded+"';$p.ExitCode}catch{1223}",1800000);
+  const out=await exec("try{$p=Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','"+encoded+"';$p.ExitCode}catch{1223}",7200000);
   return {message:RESULTS[Number(out.trim())]||RESULTS[2]};
 }
 module.exports={missing,updates,install,installScript,isId};
