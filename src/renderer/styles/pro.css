@@ -25,7 +25,7 @@ li.bad .pro-state{color:#ff6b6b}
 .pro-compare-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .pro-compare-actions button{transition:transform .16s var(--ease-out),background .16s var(--ease-out),border-color .16s var(--ease-out);border-radius:10px}
 .pro-compare-actions button:active:not(:disabled){transform:scale(.97)}
-#pro-before{background:var(--accent);border-color:var(--accent);color:#1a1208;font-weight:600}
+#pro-before{background:var(--accent);border-color:var(--accent);color:#071424;font-weight:600}
 #pro-before:disabled{background:none;border-color:var(--line);color:var(--muted);font-weight:500}
 #pro-compare-status{color:var(--muted);font-size:13px}
 .pro-compare-view{margin-top:18px;transition:opacity .3s ease,transform .3s var(--ease-out);@starting-style{opacity:0;transform:translateY(8px)}}
@@ -40,7 +40,7 @@ li.bad .pro-state{color:#ff6b6b}
 .pro-compare-layer li b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--text);font-weight:700;text-transform:none;letter-spacing:0}
 .pro-compare-handle{position:absolute;top:0;bottom:0;left:50%;width:40px;margin-left:-20px;display:grid;place-items:center;cursor:ew-resize;font-size:0;touch-action:none}
 .pro-compare-handle::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--accent);transform:translateX(-50%);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
-.pro-compare-handle::after{content:'↔';position:relative;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#1a1208;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .16s var(--ease-out)}
+.pro-compare-handle::after{content:'↔';position:relative;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#071424;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .16s var(--ease-out)}
 .pro-compare-handle:hover::after{transform:scale(1.08)}
 .pro-compare-handle:active::after{transform:scale(.95)}
 @media (prefers-reduced-motion:reduce){.pro-compare-view{transition:none}.pro-compare-clip{transition:none}}
