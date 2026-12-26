@@ -26,17 +26,6 @@ html[data-theme] .card,html[data-theme] .card:hover{border-radius:10px;border:1p
 html[data-theme] .home-overview .hero{background:var(--panel)}
 
 /* Ajustes como lista, uno por fila */
-html[data-theme] .grid:has(>.tweak){grid-template-columns:1fr;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-html[data-theme] .grid>.tweak,html[data-theme] .grid>.tweak.is-on,html[data-theme] .grid>.tweak:hover{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-content:center;padding:14px 18px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;transform:none;box-shadow:none}
-html[data-theme] .grid>.tweak:hover{background:var(--control)}
-html[data-theme] .grid>.tweak.is-on{background:var(--tint)}
-html[data-theme] .grid>.tweak[hidden]{display:none}
-html[data-theme] .grid>.tweak>:not(.tweak-footer){grid-column:1}
-html[data-theme] .grid>.tweak .tweak-title{margin:0 0 3px}
-html[data-theme] .grid>.tweak .tweak-title .icon{display:none}
-html[data-theme] .grid>.tweak p{margin:0;max-width:75ch}
-html[data-theme] .grid>.tweak small.tweak-detail{display:none}
-html[data-theme] .grid>.tweak .tweak-footer{grid-column:2;grid-row:1/span 4;align-self:center;border:0;padding:0;margin:0}
 html[data-theme] .grid .new-tweak>.tweak-title::after,html[data-theme] .grid .new-badge{display:none}
 
 /* Estado del equipo: filas, no cajas dentro de una caja */
