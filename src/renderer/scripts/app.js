@@ -227,6 +227,23 @@ Object.assign(profileDescriptions,{
   "Perfil Red": "Consulta local, ocultación automática y diez intentos en la prueba TCP manual.",
   "Perfil Limpieza selectiva": "Protege registros, instaladores y comprimidos para futuras limpiezas. Activar este perfil solo configura exclusiones."
 });
+const restartTweaks=new Set();
+const RESTART_RE=/reinici|volver a iniciar sesión/i;
+function restartPending(){try{const saved=JSON.parse(localStorage.getItem('vortex-restart-pending')||'[]');return new Set(Array.isArray(saved)?saved.filter(n=>typeof n==='string'):[]);}catch{return new Set();}}
+function setRestartPending(set){localStorage.setItem('vortex-restart-pending',JSON.stringify([...set]));renderRestartReminder();}
+function renderRestartReminder(){
+  const pending=[...restartPending()];
+  let card=$('restart-reminder');
+  if(!pending.length){if(card)card.hidden=true;return;}
+  if(!card){
+    card=document.createElement('div');card.id='restart-reminder';card.className='card warning restart-reminder';
+    card.innerHTML='<h3>Ajustes pendientes de reiniciar sesión</h3><p class="muted"></p><div class="actions"><button type="button" class="ack-restart">Ya reinicié sesión</button></div>';
+    card.querySelector('.ack-restart').onclick=()=>setRestartPending(new Set());
+    $('home')?.prepend(card);
+  }
+  card.hidden=false;
+  card.querySelector('p').textContent=pending.length+' ajuste'+(pending.length>1?'s necesitan':' necesita')+' que reinicies sesión para notarse: '+pending.join(', ')+'.';
+}
 function impactBadge(assessment){
   const badge=document.createElement('span');
   badge.className='impact impact-'+assessment.level;
@@ -250,6 +267,8 @@ function card(name,description,icon,profile,assessment={level:'medio',reason:'Re
   const detail=document.createElement('small');
   detail.className='tweak-detail';
   detail.textContent=assessment.irreversible?'Acción irreversible · requiere confirmación':assessment.oneShot?'Acción puntual · se ejecuta una vez':profile?'Perfil combinable · puedes activar varios':'Cambio reversible desde Historial';
+  const needsRestart=RESTART_RE.test(description+' '+assessment.reason);
+  if(needsRestart&&!profile)restartTweaks.add(name);
   const footer=document.createElement('div');
   footer.className='tweak-footer';
   const button=document.createElement('button');
@@ -272,6 +291,13 @@ function card(name,description,icon,profile,assessment={level:'medio',reason:'Re
     button.onclick=()=>execute(name,apply,button.getAttribute('aria-checked')!=='true');
   }
   footer.append(impactBadge(assessment),button);
+  if(needsRestart){
+    const restartBadge=document.createElement('span');
+    restartBadge.className='restart-flag';
+    restartBadge.textContent='↻ Reiniciar sesión';
+    restartBadge.title='Este cambio se nota después de cerrar y volver a abrir sesión.';
+    footer.append(restartBadge);
+  }
   el.append(badge,heading,content,detail,footer);
   return el;
 }
@@ -287,9 +313,11 @@ function showProfileResults(card,results){
   details.open=failed>0;
 }
 async function execute(name,fn,requestedState){$('activity').dataset.started='1';$('activity').hidden=false;$('activity-title').textContent=name;$('out').replaceChildren();$('bar').value=0;$('cancel').disabled=false;document.querySelectorAll('.tweak button').forEach(b=>b.disabled=true);
+  let succeeded=false;
   try{
     const response=await fn();
     const results=response.results||[];
+    succeeded=results.length>0&&results.every(result=>result.ok);
     $('out').replaceChildren(...results.map(r=>row(`${r.ok?'✓':'✕'} ${r.label}${r.note?' — '+r.note:''}`)));
     const failed=results.filter(result=>!result.ok).length;
     const profileCard=[...$('profile-grid').children].find(card=>card.querySelector('.power-switch')?.dataset.tweak===name);
@@ -306,7 +334,14 @@ async function execute(name,fn,requestedState){$('activity').dataset.started='1'
     $('bar').value=results.length?1:0;
   }
   catch(e){const profileCard=[...$('profile-grid').children].find(card=>card.querySelector('.power-switch')?.dataset.tweak===name);if(profileCard&&requestedState===true){const status=profileCard.querySelector('.profile-result');status.textContent='No se pudo confirmar la aplicación: '+e.message;status.classList.add('has-failures');}toast('No se pudo completar: '+e.message);$('out').append(row('Error: '+e.message));}
-  finally{$('cancel').disabled=true;document.querySelectorAll('.tweak button').forEach(b=>b.disabled=b.dataset.unavailable==='true');syncProfiles().catch(e=>toast(e.message));}
+  finally{
+    $('cancel').disabled=true;document.querySelectorAll('.tweak button').forEach(b=>b.disabled=b.dataset.unavailable==='true');syncProfiles().catch(e=>toast(e.message));
+    if(succeeded&&requestedState!==undefined&&restartTweaks.has(name)){
+      const pending=restartPending();
+      requestedState?pending.add(name):pending.delete(name);
+      setRestartPending(pending);
+    }
+  }
 }
 ut.onProfilesChanged?.(()=>syncProfiles().catch(e=>toast(e.message)));
 ut.onProgress(p=>{$('bar').value=p.total?p.done/p.total:0;});
@@ -1090,7 +1125,7 @@ function ensureExtraTools(){
   recycle.onclick=async()=>{recycle.disabled=true;try{toast((await ut.emptyRecycleBin()).message,'Papelera');}catch(error){toast(error.message,'Papelera','warning');}finally{recycle.disabled=false;}};
   $('large-file-scan').after(recycle);
 }
-ensureHomeTools();ensureNewTools();ensureExtraTools();ensureMaintenance();ensureSafeTools();ensureProfileUi();ensureDashboard();ensureSettings();ensureAuthUi().catch(error=>toast(error.message));setTimeout(addFavorites,1200);stats().catch(e=>toast(e.message));setInterval(()=>{if(visibleUi()&&(!$('home').hidden||!$('profile-overlay').hidden))stats().catch(()=>{});},3000);setInterval(()=>{if(visibleUi())addFavorites();},10000);
+ensureHomeTools();ensureNewTools();ensureExtraTools();ensureMaintenance();ensureSafeTools();ensureProfileUi();ensureDashboard();ensureSettings();ensureAuthUi().catch(error=>toast(error.message));renderRestartReminder();setTimeout(addFavorites,1200);stats().catch(e=>toast(e.message));setInterval(()=>{if(visibleUi()&&(!$('home').hidden||!$('profile-overlay').hidden))stats().catch(()=>{});},3000);setInterval(()=>{if(visibleUi())addFavorites();},10000);
 function refreshWindowVisibility(){
   document.body.classList.toggle('ui-paused',!visibleUi());
   if(visibleUi()){
