@@ -23,7 +23,17 @@ function antivirus(products){
   return list.find(p=>p.on)||list[0]||null;
 }
 
-const SCRIPT="[Console]::OutputEncoding=[Text.Encoding]::UTF8; [pscustomobject]@{battery=@(Get-CimInstance Win32_Battery | Select-Object EstimatedChargeRemaining,BatteryStatus);antivirus=@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | Select-Object displayName,productState)} | ConvertTo-Json -Compress -Depth 3";
+const SCRIPT="[Console]::OutputEncoding=[Text.Encoding]::UTF8; [pscustomobject]@{battery=@(Get-CimInstance Win32_Battery | Select-Object EstimatedChargeRemaining,BatteryStatus);antivirus=@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | Select-Object displayName,productState);design=@(Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData -ErrorAction SilentlyContinue | Select-Object InstanceName,DesignedCapacity);full=@(Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity -ErrorAction SilentlyContinue | Select-Object InstanceName,FullChargedCapacity)} | ConvertTo-Json -Compress -Depth 3";
+// Salud = capacidad plena actual / capacidad de diseño, de la misma batería física (InstanceName).
+// shortcut: si hay varias baterías sin InstanceName coincidente, usa la primera de cada lista; raro en equipos de consumo.
+function batteryHealth(info){
+  const designs=one(info?.design),fulls=one(info?.full);
+  const design=designs[0];
+  if(!design)return null;
+  const full=(fulls.find(f=>f.InstanceName&&f.InstanceName===design.InstanceName)||fulls[0])?.FullChargedCapacity;
+  if(!design.DesignedCapacity||!full)return null;
+  return Math.max(0,Math.min(100,Math.round(full/design.DesignedCapacity*100)));
+}
 
 // Nombre de clase CIM, no contador de rendimiento: los contadores cambian de nombre con el idioma de Windows.
 const GPU_SCRIPT="(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop | Where-Object Name -like '*engtype_3D' | Measure-Object UtilizationPercentage -Sum).Sum";
@@ -62,11 +72,11 @@ async function pcStatus({command=run,statfs}={}){
   return {
     drives:volumes,
     // BatteryStatus 1 = descargando; el resto, con cargador.
-    battery:battery?{percent:battery.EstimatedChargeRemaining,charging:battery.BatteryStatus!==1}:null,
+    battery:battery?{percent:battery.EstimatedChargeRemaining,charging:battery.BatteryStatus!==1,health:batteryHealth(info)}:null,
     antivirus:info?antivirus(info.antivirus):null,
     gpu,firewall,restart,
     lastUpdate:/^\d{4}-\d{2}-\d{2}$/.test(extra.update)?extra.update:null,
     recycleBin:Number.isFinite(extra.items)?{items:extra.items,bytes:Number(extra.bytes)||0}:null
   };
 }
-module.exports={pcStatus,drives,antivirus};
+module.exports={pcStatus,drives,antivirus,batteryHealth};

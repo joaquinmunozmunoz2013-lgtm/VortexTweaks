@@ -32,7 +32,7 @@
         tiles.push(tile('Windows Update',element('strong',new Date(s.lastUpdate+'T00:00:00').toLocaleDateString('es')),element('p',days>45?'Hace '+days+' días: busca actualizaciones':'Última actualización instalada',days>45?'status-warn':'muted')));
       }
       if(s.recycleBin)tiles.push(tile('Papelera',element('strong',s.recycleBin.items?(s.recycleBin.bytes/1e6).toFixed(1)+' MB':'Vacía'),element('p',s.recycleBin.items+(s.recycleBin.items===1?' elemento':' elementos'),'muted')));
-      if(s.battery)tiles.push(tile('Batería',element('strong',s.battery.percent+' %'),element('p',s.battery.charging?'Con cargador':'Usando batería','muted')));
+      if(s.battery)tiles.push(tile('Batería',element('strong',s.battery.percent+' %'),element('p',s.battery.charging?'Con cargador':'Usando batería','muted'),...(s.battery.health===null?[]:[element('p','Salud: '+s.battery.health+' % de su capacidad original',s.battery.health<80?'status-warn':'muted')])));
       for(const screen of s.displays)tiles.push(tile('Pantalla',element('strong',screen.hz?screen.hz+' Hz':'—'),element('p',screen.width+' × '+screen.height+' · escala '+screen.scale+' %','muted')));
       const av=s.antivirus;
       tiles.push(tile('Seguridad',
