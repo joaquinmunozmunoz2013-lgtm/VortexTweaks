@@ -509,7 +509,7 @@ function drawUsage(){
   canvas.height=Math.round(h*scale);
   ctx.scale(scale,scale);
   const styles=getComputedStyle(canvas);
-  const color=styles.getPropertyValue(metricMode==='cpu'?'--ink-accent':'--success').trim();
+  const color=styles.getPropertyValue(metricMode==='cpu'?'--blue':'--violet').trim();
   const top=8,bottom=h-9,left=46,right=w-10;
   const y=value=>bottom-(bottom-top)*Math.min(100,Math.max(0,value))/100;
   ctx.font='12px "Segoe UI Variable Text","Segoe UI"';
@@ -528,12 +528,12 @@ function drawUsage(){
   ctx.beginPath();
   values.forEach((value,i)=>ctx.lineTo(first+i*(right-left)/span,y(value)));
   ctx.strokeStyle=color;
-  ctx.lineWidth=1.5;
+  ctx.lineWidth=2;
   ctx.lineJoin='round';
   ctx.stroke();
   ctx.lineTo(right,bottom);
   ctx.lineTo(first,bottom);
-  ctx.globalAlpha=.12;
+  ctx.globalAlpha=.24;
   ctx.fillStyle=color;
   ctx.fill();
   ctx.globalAlpha=1;

@@ -1,7 +1,7 @@
 /* Ventana flotante de Nimbo: mismos colores y controles que la app. Los colores los pone shell.js. */
 :root{
   color-scheme:dark;
-  --bg:#1f1f1f;--panel:#292929;--control:#353535;--line:#404040;--text:#f3f3f3;--muted:#b4b4b4;--accent:#4c9ae8;
+  --bg:#141b29;--panel:#1d2638;--control:#2a3549;--line:#364359;--text:#f1f5fb;--muted:#aebacd;--accent:#4c9ae8;
   --ink-accent:oklch(from var(--accent) max(l,.76) min(c,.13) h);
   --on-accent:oklch(from var(--accent) clamp(0,(.66 - l)*1000,1) 0 0);
   --field-line:color-mix(in srgb,var(--text) 45%,var(--panel));
