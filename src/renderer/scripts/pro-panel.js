@@ -12,10 +12,10 @@
   panel.className='pro';
   panel.innerHTML='<div class="pro-head"><div><h3 id="pro-verdict">Sin revisar</h3><p id="pro-summary" role="status">Pulsa «Analizar» para revisar este equipo.</p></div><button type="button" class="primary" id="pro-run">Analizar</button><button type="button" id="pro-export" disabled>Exportar informe</button></div><ul id="pro-items"></ul>'
     +'<div class="pro-compare"><h3>Comparar antes/después</h3><p>Mide el uso real de CPU, RAM y espacio libre de este equipo, antes y después de aplicar un perfil. No mide FPS: lo que notes en un juego depende de tu PC y del juego.</p>'
-    +'<div class="pro-compare-actions"><button type="button" id="pro-before">Medir ahora (antes)</button><button type="button" id="pro-after" disabled>Medir ahora (después)</button><span id="pro-compare-status" role="status"></span></div>'
+    +'<div class="pro-compare-actions"><button type="button" id="pro-before" class="primary">Medir ahora (antes)</button><button type="button" id="pro-after" disabled>Medir ahora (después)</button><span id="pro-compare-status" role="status"></span></div>'
     +'<div class="pro-compare-view" id="pro-compare-view" hidden><div class="pro-compare-track" id="pro-compare-track"><div class="pro-compare-layer pro-compare-after"><b>Después</b><ul id="pro-after-stats"></ul></div>'
     +'<div class="pro-compare-clip" id="pro-compare-clip"><div class="pro-compare-layer pro-compare-before" id="pro-compare-inner"><b>Antes</b><ul id="pro-before-stats"></ul></div></div>'
-    +'<div class="pro-compare-handle" id="pro-compare-handle" tabindex="0" role="slider" aria-label="Arrastra para comparar antes y después" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">↔</div></div></div></div>';
+    +'<div class="pro-compare-handle" id="pro-compare-handle" tabindex="0" role="slider" aria-label="Arrastra para comparar antes y después" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></div></div></div></div>';
   view.append(panel);
   const run=panel.querySelector('#pro-run'),save=panel.querySelector('#pro-export'),list=panel.querySelector('#pro-items'),summary=panel.querySelector('#pro-summary'),verdict=panel.querySelector('#pro-verdict');
 

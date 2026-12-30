@@ -13,7 +13,7 @@
   async function scan(){
     status.textContent='Revisando dispositivos…';list.replaceChildren();
     const missing=await window.ut.missingDrivers();
-    list.replaceChildren(...missing.map(d=>row('⚠ '+d.name+': '+d.problem+'.')));
+    list.replaceChildren(...missing.map(d=>row(d.name+': '+d.problem+'.')));
     const summary=missing.length?missing.length+' con problema. ':'No falta ningún driver. ';
     status.textContent=summary+'Buscando versiones nuevas en Windows Update; puede tardar casi una hora. Deja la app abierta.';
     let updates;
@@ -26,7 +26,7 @@
         status.textContent='Instalando… no apagues el PC.';
         status.textContent=(await window.ut.installDriver(update.id)).message;
       });
-      list.append(row((/firmware/i.test(update.name)?'⚠ Firmware: instálalo con el cargador puesto y sin apagar. ':'')+update.name+' · '+update.date+' · '+(update.bytes/1e6).toFixed(0)+' MB',button));
+      list.append(row((/firmware/i.test(update.name)?'Firmware: instálalo con el cargador puesto y sin apagar. ':'')+update.name+' · '+update.date+' · '+(update.bytes/1e6).toFixed(0)+' MB',button));
     }
     status.textContent=summary+updates.length+' con versión nueva en Windows Update.';
   }

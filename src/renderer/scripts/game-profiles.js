@@ -19,7 +19,7 @@
       const item=document.createElement('li'),button=document.createElement('button');
       button.type='button';button.textContent='Quitar';button.setAttribute('aria-label','Quitar '+game.name);
       button.onclick=()=>run(()=>window.ut.removeGameProfile(game.exe));
-      item.append((game.active?'● Activo ahora: ':'')+game.name+' · '+game.tweaks.join(', ')+' ',button);
+      item.append((game.active?'Activo ahora: ':'')+game.name+' · '+game.tweaks.join(', ')+' ',button);
       return item;
     }));
   }
