@@ -1,4 +1,4 @@
-// Panel de detalle de un ajuste: qué cambia, cuándo ayuda, cómo se deshace y la prueba de 10 minutos.
+// Ventana de detalle de un ajuste: qué cambia, cuándo ayuda, cómo se deshace y la prueba de 10 minutos.
 (()=>{
   const make=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text)el.textContent=text;return el;};
   const STATES={change:'Cambiará',same:'Ya está así',run:'Se ejecutará',unknown:'No se pudo comprobar'};
