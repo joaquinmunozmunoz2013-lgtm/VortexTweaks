@@ -37,7 +37,7 @@ const RESULTS={0:'Driver instalado.',10:'Driver instalado. Reinicia el PC para t
 
 async function install(id,exec=run){
   const encoded=Buffer.from(installScript(id),'utf16le').toString('base64');
-  const out=await exec("try{$p=Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','"+encoded+"';$p.ExitCode}catch{1223}",7200000);
+  const out=await exec("try{$p=Start-Process \"$PSHOME\\powershell.exe\" -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','"+encoded+"';$p.ExitCode}catch{1223}",7200000);
   return {message:RESULTS[Number(out.trim())]||RESULTS[2]};
 }
 module.exports={missing,updates,install,installScript,isId};

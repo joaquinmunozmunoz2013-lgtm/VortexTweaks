@@ -1,6 +1,7 @@
 const {app,BrowserWindow,ipcMain,dialog,Tray,Menu,nativeImage}=require('electron');
 const path=require('path'),fs=require('fs'),crypto=require('crypto');
 const {execFile}=require('child_process');
+require('./src/main/systemPath').secure();
 const sys=require('./src/main/systemInfo'),cleaner=require('./src/main/cleaner'),memory=require('./src/main/memory'),net=require('./src/main/network'),logger=require('./src/main/logger');
 const startup=require('./src/main/startup');
 const backups=require('./src/main/backups');
@@ -309,7 +310,8 @@ const ops={
   },
   uninstallApp:async app=>{
     app=installedApps.registered(app,await installedApps.list());
-    if(!await confirm(`¿Desinstalar ${app.name}?`,`Editor: ${app.publisher||'desconocido'}\nVersión: ${app.version||'desconocida'}\n\nSe abrirá el desinstalador oficial de Windows. Esta acción puede quitar archivos y configuraciones de la aplicación.`)) return {message:'Cancelado. No se desinstaló nada.'};
+    const command=installedApps.commandLine(app.uninstall);
+    if(!await confirm(`¿Desinstalar ${app.name}?`,`Editor: ${app.publisher||'desconocido'}\nVersión: ${app.version||'desconocida'}\nSe ejecutará: ${command.length>300?command.slice(0,300)+'…':command}\n\nEs el desinstalador que registró la propia aplicación. Esta acción puede quitar archivos y configuraciones de la aplicación.`)) return {message:'Cancelado. No se desinstaló nada.'};
     await installedApps.uninstall(app); logger.add('Desinstalar '+app.name,'Desinstalador iniciado'); return {message:'Desinstalador iniciado para '+app.name+'.'};
   },
   export:async()=>{

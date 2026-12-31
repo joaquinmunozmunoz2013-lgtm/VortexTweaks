@@ -3,7 +3,7 @@ const {execFile}=require('child_process');
 const encode=script=>Buffer.from(script,'utf16le').toString('base64');
 // Salida: 0 creado, 2 falló, 3 Windows ya hizo uno en las últimas 24 h, 4 sin permiso de administrador.
 const elevated="try{Checkpoint-Computer -Description 'NimboTweaks' -RestorePointType MODIFY_SETTINGS -WarningVariable w -ErrorAction Stop;if($w){exit 3};exit 0}catch{exit 2}";
-const launcher=`try{$p=Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','${encode(elevated)}';exit $p.ExitCode}catch{exit 4}`;
+const launcher=`try{$p=Start-Process "$PSHOME\\powershell.exe" -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','${encode(elevated)}';exit $p.ExitCode}catch{exit 4}`;
 const messages={
   0:'Punto de restauración creado.',
   3:'Windows ya creó un punto en las últimas 24 horas; puedes usar ese.',
