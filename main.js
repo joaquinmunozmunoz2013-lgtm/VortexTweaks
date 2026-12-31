@@ -140,7 +140,7 @@ async function applyRecommended(){
   if(response!==1)return {message:'Cancelado. No se cambió nada.'};
   let ok=0,failed=0;
   for(const name of names){
-    try{const {results=[]}=await launch(name);if(results.every(r=>r.ok))ok++;else failed++;}catch{failed++;}
+    try{trials.forget(name);const {results=[]}=await launch(name);if(results.every(r=>r.ok))ok++;else failed++;}catch{failed++;}
   }
   if(!win.isDestroyed())win.webContents.send('profiles-changed');
   return {message:ok+' activados'+(failed?', '+failed+' con error (mira el Historial)':'')+'.'};
@@ -381,6 +381,18 @@ async function updateGaming(){
   return gamingTask;
 }
 let gameProfiles=null;
+let trials=null;
+function createTrials(){
+  trials=require('./src/main/trials').create({
+    file:path.join(app.getPath('userData'),'pruebas.json'),tw,backup:saveAutomaticBackup,
+    changed:(name,ok)=>{
+      logger.add('Fin de la prueba: '+name,ok?'Deshecho':'No se pudo deshacer; se reintenta');
+      if(quitting||!win||win.isDestroyed())return;
+      win.webContents.send('profiles-changed');
+      tray?.displayBalloon({title:name,content:ok?'Terminó la prueba y el ajuste se deshizo.':'Terminó la prueba, pero no se pudo deshacer. Se volverá a intentar.'});
+    }
+  });
+}
 const gameState=()=>({choices:require('./src/main/gameProfiles').CHOICES,games:gameProfiles.list()});
 function startGameProfiles(){
   gameProfiles=require('./src/main/gameProfiles').create({
@@ -437,6 +449,15 @@ Object.assign(ops,{
     if(!tweaks.PROFILES[name]) throw new Error('Perfil no permitido');
     return tw.preview(tweaks.PROFILES[name]);
   },
+  previewTweak:name=>{
+    if(!Object.hasOwn(tweaks.BUTTONS,name)) throw new Error('Ajuste no permitido');
+    return tw.preview(tweaks.BUTTONS[name],name);
+  },
+  startTrial:name=>{
+    if(!Object.hasOwn(tweaks.BUTTONS,name)||tweaks.BUTTONS[name].some(id=>['temp','dns'].includes(id))) throw new Error('Ese ajuste no se puede probar');
+    return trials.start(name,()=>launch(name));
+  },
+  keepTrial:name=>trials.keep(name),
   // Instalación silenciosa y vuelve a abrir la app.
   installUpdate:()=>autoUpdater.quitAndInstall(true,true),
   verifyTweaks:()=>tw.verify(),
@@ -501,7 +522,7 @@ Object.assign(ops,{
     };
   },
   launch,
-  profileState:()=>({active:tw.pending()}),
+  profileState:()=>({active:tw.pending(),trials:trials.list()}),
   buttonState:()=>({active:tw.pending().filter(name=>!!tweaks.BUTTONS[name])}),
   toggleProfile:async name=>{
     if(!tweaks.PROFILES[name]) throw new Error('Perfil no permitido');
@@ -521,6 +542,7 @@ Object.assign(ops,{
       logger.add('Desactivar '+name,results.every(r=>r.ok)?'Correcto':'Con errores');
       return {results};
     }
+    trials.forget(name); // activarlo de forma normal anula una prueba anterior
     return launch(name);
   },
   undo:()=>revert(false),restore:()=>revert(true),cancel:()=>tw.cancel()
@@ -567,6 +589,9 @@ app.whenReady().then(async()=>{
   // Antes de abrir la ventana: comparte el turno con los demás cambios de Windows.
   try{for(const name of await tw.cleanRetired())logger.add('Retirado: '+name,'Correcto');}
   catch(error){logger.add('Ajustes retirados',error.message);}
+  createTrials();
+  // Pruebas que quedaron a medias por un cierre inesperado.
+  await trials.tick(true).catch(error=>logger.add('Pruebas',error.message));
   for(const [name,fn] of Object.entries(ops)) ipcMain.handle(name,(e,arg)=>{
     const fromAssistant=assistant&&e.sender===assistant.webContents&&ASSISTANT_OPS.includes(name);
     if(e.sender!==win.webContents&&!fromAssistant) throw new Error('Origen no permitido');
@@ -590,13 +615,14 @@ app.whenReady().then(async()=>{
   updateGaming();
   setInterval(updateGaming,15000);
   startGameProfiles();
+  setInterval(()=>trials.tick().catch(error=>logger.add('Pruebas',error.message)),5000);
 });
 let quittingAfterRestore=false;
 app.on('before-quit',event=>{
-  if(quittingAfterRestore||!tw||(!gamingTask&&!tw.pending().includes(automaticProfile)&&!gameProfiles?.active().length)) return;
+  if(quittingAfterRestore||!tw||(!gamingTask&&!tw.pending().includes(automaticProfile)&&!gameProfiles?.active().length&&!Object.keys(trials?.list()||{}).length)) return;
   event.preventDefault();
   automaticGaming=false;
-  Promise.resolve(gamingTask).then(updateGaming).then(()=>gameProfiles?.tick(true)).finally(()=>{
+  Promise.resolve(gamingTask).then(updateGaming).then(()=>gameProfiles?.tick(true)).then(()=>trials?.tick(true)).catch(error=>logger.add('Cierre',error.message)).finally(()=>{
     quittingAfterRestore=true;
     app.quit();
   });

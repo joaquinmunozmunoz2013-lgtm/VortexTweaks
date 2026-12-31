@@ -1,0 +1,53 @@
+/* Panel lateral con el detalle de un ajuste */
+.tweak-panel{position:fixed;inset:0 0 0 auto;width:min(400px,100vw);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-left:1px solid var(--line);background:var(--panel);color:var(--text);box-shadow:-16px 0 40px #0004;transition:transform .22s cubic-bezier(.23,1,.32,1)}
+.tweak-panel[open]{display:flex;flex-direction:column}
+@starting-style{.tweak-panel[open]{transform:translateX(100%)}}
+.tweak-panel::backdrop{background:#0006}
+.tweak-panel header{margin:0;display:flex;align-items:center;gap:12px;padding:20px 20px 16px;background:color-mix(in srgb,var(--category) 10%,var(--panel));border-bottom:1px solid var(--line)}
+.tweak-panel header .icon{display:grid;place-items:center;flex:none;width:38px;height:38px;margin:0;border-radius:9px;font:19px "Segoe Fluent Icons","Segoe MDL2 Assets";color:var(--category);background:color-mix(in srgb,var(--category) 16%,var(--panel))}
+.tweak-panel h2{flex:1;min-width:0;margin:0;font-size:18px;line-height:1.3;outline:0;overflow-wrap:anywhere}
+html[data-theme] .tweak-panel-close{flex:none;padding:7px 11px;background:transparent;border-color:transparent;color:var(--muted)}
+html[data-theme] .tweak-panel-close:hover{background:var(--tint);color:var(--text)}
+.tweak-panel-body{flex:1;overflow-y:auto;padding:18px 20px;scrollbar-width:thin}
+.tweak-panel-body p{margin:0;line-height:1.55}
+.tweak-panel-body section{margin-top:20px}
+.tweak-panel h3{margin:0 0 5px;font-size:13px;font-weight:650;color:var(--muted)}
+.tweak-panel-lead{font-size:15px}
+.tweak-panel .impact{font-size:inherit;display:inline-flex;margin-bottom:6px}
+.tweak-panel-changes{list-style:none;margin:0;padding:0}
+.tweak-panel-changes li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--line)}
+html[data-theme] .tweak-panel-changes small{color:var(--muted);letter-spacing:0;font-size:12px;line-height:20px}
+.tweak-panel-changes details{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.tweak-panel-changes summary{cursor:pointer;width:fit-content}
+.tweak-panel-changes dl{margin:6px 0 0}
+.tweak-panel-changes dt{overflow-wrap:anywhere}
+.tweak-panel-changes dd{margin:0 0 8px;color:var(--text);overflow-wrap:anywhere}
+.tweak-panel-status{margin:0;padding:0 20px;color:light-dark(#a22439,#ff98aa)}
+.tweak-panel-status:not(:empty){padding-block:10px}
+.tweak-panel-actions{display:flex;flex-wrap:wrap;gap:10px;padding:16px 20px 20px;border-top:1px solid var(--line)}
+.tweak-panel-actions button{flex:1 1 140px;margin:0}
+.tweak-panel-actions p{flex-basis:100%;margin:0}
+.tweak-panel-hint{font-size:12px;color:var(--muted)}
+.trial-clock{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+
+/* La tarjeta abre el panel; su título es el botón para el teclado */
+html[data-theme] .tweak-open,html[data-theme] .tweak-open:hover:enabled{all:unset;cursor:pointer}
+html[data-theme] .tweak-open:focus-visible{outline:2px solid var(--ink-accent);outline-offset:3px;border-radius:4px}
+.grid:not(#profile-grid)>.tweak{cursor:pointer}
+html[data-theme] .grid:not(#profile-grid)>.tweak p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.trial-tag{align-self:flex-start;margin:0 0 8px;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:light-dark(#7a4b00,#ffd27a);background:light-dark(#fff0d1,#3d2f12)}
+@media(prefers-reduced-motion:reduce){.tweak-panel{transition:none}}
+body.no-motion .tweak-panel{transition:none}
+
+/* Un color por sección, el mismo en el menú, la cabecera y las tarjetas */
+#gaming,[data-key=gaming]{--category:light-dark(#7643b7,#c29bff)}
+#performance,[data-key=performance]{--category:light-dark(#a04a00,#ffb067)}
+#network,[data-key=network]{--category:light-dark(#006880,#56d5ec)}
+#system,[data-key=system]{--category:light-dark(#005d96,#7dbbff)}
+#privacy,[data-key=privacy]{--category:light-dark(#a13163,#ff9bbb)}
+#cleanup,[data-key=cleanup]{--category:light-dark(#006b50,#70ddae)}
+.sidebar button[data-key] .nav-icon{color:var(--category,inherit)}
+html[data-theme] .sidebar nav button:is([data-key=gaming],[data-key=performance],[data-key=network],[data-key=system],[data-key=privacy],[data-key=cleanup]):is(.on,:hover){color:var(--text);background:color-mix(in srgb,var(--category) 14%,var(--sidebar))}
+html[data-theme] :is(#gaming,#performance,#network,#system,#privacy,#cleanup)>.intro{padding:16px 18px;border-radius:10px;background:color-mix(in srgb,var(--category) 11%,var(--panel))}
+html[data-theme] :is(#gaming,#performance,#network,#system,#privacy,#cleanup) :is(.power-switch[aria-checked=true] .switch-track){background:var(--category)}
+html[data-theme] .grid .tweak.is-on .tweak-title h3::after{background:var(--category);color:light-dark(#fff,#0b1220)}

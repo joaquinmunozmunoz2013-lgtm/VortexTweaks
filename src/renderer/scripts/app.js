@@ -271,7 +271,7 @@ function card(name,description,icon,profile,assessment={level:'medio',reason:'Re
   el.append(badge,heading,content,detail,footer);
   return el;
 }
-async function syncProfiles(){const {active}=await ut.profileState();if($('home-active-count'))$('home-active-count').textContent=new Set(active).size;const featured=featuredProfiles.filter(name=>active.includes(name));if($('optimize-active-count'))$('optimize-active-count').textContent=featured.length+' de '+featuredProfiles.length;if($('optimize-active-names'))$('optimize-active-names').textContent=featured.length?featured.map(name=>name.replace('Perfil ','')).join(' · '):'Todavía no hay perfiles iniciados';document.querySelectorAll('.power-switch').forEach(b=>{const on=active.includes(b.dataset.tweak);b.setAttribute('aria-checked',String(on));b.setAttribute('aria-label',b.dataset.tweak+': '+(on?'encendido':'apagado'));b.querySelector('.switch-label').textContent=on?'Encendido':'Apagado';const card=b.closest('.tweak');card.classList.toggle('is-on',on);const start=card.querySelector('.profile-start');if(start){start.textContent=on?'Ver ajustes':'Iniciar';start.setAttribute('aria-label',start.textContent+': '+b.dataset.tweak);}});}
+async function syncProfiles(){const {active,trials}=await ut.profileState();if($('home-active-count'))$('home-active-count').textContent=new Set(active).size;const featured=featuredProfiles.filter(name=>active.includes(name));if($('optimize-active-count'))$('optimize-active-count').textContent=featured.length+' de '+featuredProfiles.length;if($('optimize-active-names'))$('optimize-active-names').textContent=featured.length?featured.map(name=>name.replace('Perfil ','')).join(' · '):'Todavía no hay perfiles iniciados';document.querySelectorAll('.power-switch').forEach(b=>{const on=active.includes(b.dataset.tweak);b.setAttribute('aria-checked',String(on));b.setAttribute('aria-label',b.dataset.tweak+': '+(on?'encendido':'apagado'));b.querySelector('.switch-label').textContent=on?'Encendido':'Apagado';const card=b.closest('.tweak');card.classList.toggle('is-on',on);const start=card.querySelector('.profile-start');if(start){start.textContent=on?'Ver ajustes':'Iniciar';start.setAttribute('aria-label',start.textContent+': '+b.dataset.tweak);}});window.showTrials?.(trials);}
 function showProfileResults(card,results){
   const status=card.querySelector('.profile-result');
   const failed=results.filter(result=>!result.ok).length;
@@ -449,6 +449,12 @@ ut.catalog().then(async catalog=>{
     title.className='tweak-title';
     heading.before(title);
     title.append(iconElement,heading);
+    const open=document.createElement('button');
+    open.type='button';
+    open.className='tweak-open';
+    open.setAttribute('aria-haspopup','dialog');
+    open.textContent=name;
+    heading.replaceChildren(open);
     if(isNew(name)){
       element.classList.add('new-tweak');
       const label=document.createElement('span');

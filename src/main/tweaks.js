@@ -409,17 +409,21 @@ function create({file,cleaner,net,run=(c,a)=>execFile(c,a,{windowsHide:true})}){
     return results;
   });
   // Solo lee: dice qué acciones cambiarían algo antes de aplicarlas.
-  const preview=async ids=>{
-    const results=[];
+  // Con el nombre del ajuste añade el valor que tenía Windows antes de activarlo.
+  const preview=async(ids,name)=>{
+    const results=[],saved=load().findLast(entry=>entry.name===name)?.items||[];
     for(const id of ids){
       let state='same';
+      const values=[];
       try{
         for(const step of A[id].steps){
           if(step.type==='temp'||step.type==='dns'){state='run';continue;}
-          if(!matches(step,await read(step))){state='change';break;}
+          const current=await read(step),previous=saved.find(item=>same(item,{...step,scheme:item.scheme}));
+          if(!matches(step,current))state='change';
+          values.push({where:step.type==='reg'?step.key+'\\'+step.name:step.type==='power'?'Plan de energía':'Opción de energía '+step.setting,now:current.data,next:step.data,before:previous?.data});
         }
       }catch{state='unknown';}
-      results.push({label:A[id].label,state});
+      results.push({label:A[id].label,state,values});
     }
     return results;
   };
