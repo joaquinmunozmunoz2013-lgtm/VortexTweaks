@@ -2,6 +2,10 @@ const $=id=>document.getElementById(id);
 const element=(tag,text,className='')=>Object.assign(document.createElement(tag),{textContent:text,className});
 const clean=error=>error.message.replace(/^.*Error: /,'');
 let voice=localStorage.getItem('voice')==='1';
+// La ventana se cierra cuando no se usa la app: aquí queda lo necesario para volver igual.
+const KEPT=['chat','tab','fps'],load=key=>{try{return JSON.parse(localStorage.getItem('nimbo-'+key));}catch{return null;}},keep=(key,value)=>localStorage.setItem('nimbo-'+key,JSON.stringify(value));
+if(new URLSearchParams(location.search).has('nueva'))for(const key of KEPT)localStorage.removeItem('nimbo-'+key);
+const log=load('chat')||[];
 
 async function setBubble(bubble){
   await window.ut.assistantCollapse(bubble);
@@ -14,6 +18,7 @@ $('close').onclick=()=>window.ut.assistantClose();
 window.ut.onExpand(()=>setBubble(false));
 
 function showTab(id){
+  keep('tab',id);
   for(const tab of document.querySelectorAll('[data-tab]')){
     const on=tab.dataset.tab===id;
     tab.setAttribute('aria-selected',String(on));$(tab.dataset.tab).hidden=!on;
@@ -27,13 +32,14 @@ function tweak(item){
   button.onclick=()=>window.ut.showTweak(item.name);
   return button;
 }
-function say(text,{kind='',items=[]}={}){
+function say(text,{kind='',items=[]}={},restoring=false){
+  if(!restoring){log.push({text,kind,items});log.splice(0,log.length-40);keep('chat',log);}
   const li=element('li','',kind);
   li.append(element('span',text));
   if(items.length){const chips=element('div','','chips');chips.append(...items.map(tweak));li.append(chips);}
   $('chat').append(li);
   li.scrollIntoView({block:'nearest'});
-  if(voice&&kind!=='me'){speechSynthesis.cancel();speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text),{lang:'es-ES'}));}
+  if(voice&&!restoring&&kind!=='me'){speechSynthesis.cancel();speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text),{lang:'es-ES'}));}
 }
 function busy(on){document.body.classList.toggle('busy',on);$('state').textContent=on?'Pensando…':'Listo para ayudarte';}
 async function ask(question){
@@ -54,6 +60,7 @@ function showVoice(){$('voice').textContent=voice?'Voz sí':'Voz no';$('voice').
 $('voice').onclick=()=>{voice=!voice;localStorage.setItem('voice',voice?'1':'0');if(!voice)speechSynthesis.cancel();showVoice();};
 
 async function live(){
+  if(document.hidden)return;
   const s=await window.ut.assistantStats();
   $('cpu').textContent=s.cpu+' %';$('cpu-bar').value=s.cpu;
   $('ram').textContent=s.ram+' %';$('ram-bar').value=s.ram;
@@ -76,17 +83,22 @@ function showFps(list){
     return li;
   }));
 }
+$('fps').oninput=()=>keep('fps',Object.fromEntries(new FormData($('fps'))));
+for(const [name,value] of Object.entries(load('fps')||{}))$('fps').elements[name].value=value;
 $('fps').onsubmit=async event=>{
   event.preventDefault();
   $('fps-error').textContent='';
-  try{showFps(await window.ut.fpsAdd(Object.fromEntries(new FormData(event.target))));event.target.reset();}
+  try{showFps(await window.ut.fpsAdd(Object.fromEntries(new FormData(event.target))));event.target.reset();localStorage.removeItem('nimbo-fps');}
   catch(error){$('fps-error').textContent=clean(error);}
 };
 
 showVoice();
 live();setInterval(live,3000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)speechSynthesis.cancel();else live();});
 window.ut.fpsList().then(showFps);
-say('Hola, soy Nimbo. Pregúntame por tus juegos, internet, espacio o batería. Si veo algo raro, te aviso.');
+if(load('tab'))showTab(load('tab'));
+if(log.length)for(const {text,...rest} of log)say(text,rest,true);
+else say('Hola, soy Nimbo. Pregúntame por tus juegos, internet, espacio o batería. Si veo algo raro, te aviso.');
 window.ut.advise().then(result=>{
   $('summary').textContent=result.summary;
   $('items').replaceChildren(...result.items.map(item=>{

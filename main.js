@@ -86,23 +86,68 @@ function sizeAssistant(collapsed){
   const y=Math.min(Math.max(area.y,b.y+b.height-height),area.y+area.height-height);
   assistant.setBounds({x,y,width,height});
 }
+// Nimbo solo flota mientras se usa NimboTweaks: se esconde al pasar a otro programa y al minuto se cierra su proceso.
+let assistantPlace=null,assistantExpanded=false,assistantStarted=false,assistantAsking=false,assistantCheck=null,assistantEnd=null;
+function followAssistant(){
+  clearTimeout(assistantCheck);
+  // Al pasar de una ventana nuestra a la otra hay un instante sin foco.
+  assistantCheck=setTimeout(()=>{
+    if(quitting||!win||win.isDestroyed()||assistantAsking)return;
+    if(BrowserWindow.getFocusedWindow()&&win.isVisible()&&!win.isMinimized()){
+      clearTimeout(assistantEnd);assistantEnd=null;
+      if(readAssistant().open!==false)openAssistant(false);
+    }else if(assistant){
+      assistant.hide();
+      assistantEnd??=setTimeout(()=>{assistantEnd=null;if(!assistantAsking&&!BrowserWindow.getFocusedWindow())assistant?.destroy();},60000);
+    }
+  },200);
+}
 function openAssistant(expand){
-  saveAssistant({open:true});
-  if(assistant&&!assistant.isDestroyed()){assistant.show();if(expand)assistant.webContents.send('assistant-expand');return;}
+  if(expand)saveAssistant({open:true});
+  if(assistant&&!assistant.isDestroyed()){
+    if(expand){assistant.show();assistant.webContents.send('assistant-expand');}
+    else if(!assistant.isVisible())assistant.showInactive();
+    return;
+  }
+  const reopen=expand||assistantExpanded;
   const area=require('electron').screen.getPrimaryDisplay().workArea;
-  assistant=new BrowserWindow({width:92,height:92,x:area.x+area.width-108,y:area.y+area.height-108,frame:false,transparent:true,thickFrame:false,hasShadow:false,resizable:false,alwaysOnTop:true,skipTaskbar:true,maximizable:false,fullscreenable:false,title:'Nimbo',icon:path.join(__dirname,'src/renderer/assets/vortex-icon-v2.png'),
+  assistant=new BrowserWindow({width:92,height:92,x:area.x+area.width-108,y:area.y+area.height-108,...assistantPlace,show:false,frame:false,transparent:true,thickFrame:false,hasShadow:false,resizable:false,alwaysOnTop:true,skipTaskbar:true,maximizable:false,fullscreenable:false,title:'Nimbo',icon:path.join(__dirname,'src/renderer/assets/vortex-icon-v2.png'),
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   assistant.removeMenu();
   assistant.webContents.on('will-navigate',e=>e.preventDefault());
   assistant.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-  assistant.on('closed',()=>{assistant=null;});
-  if(expand)assistant.webContents.once('did-finish-load',()=>assistant.webContents.send('assistant-expand'));
-  assistant.loadFile('src/renderer/assistant.html');
+  const own=assistant;
+  // Al crearla, Windows la corre unos píxeles; sin esto se movería un poco en cada vuelta.
+  if(assistantPlace)own.setBounds({...assistantPlace,width:92,height:92});
+  own.on('hide',()=>{const b=own.getBounds();assistantPlace={x:b.x+b.width-92,y:b.y+b.height-92};});
+  own.on('closed',()=>{if(assistant===own){assistant=null;clearTimeout(assistantEnd);assistantEnd=null;}});
+  for(const event of ['focus','blur'])own.on(event,followAssistant);
+  own.webContents.once('did-finish-load',()=>{
+    if(reopen)own.webContents.send('assistant-expand');
+    if(expand)own.show();else if(!assistantEnd)own.showInactive();
+  });
+  // La conversación se conserva mientras la app siga abierta.
+  own.loadFile('src/renderer/assistant.html',{query:assistantStarted?{}:{nueva:'1'}});
+  assistantStarted=true;
+}
+async function applyRecommended(){
+  // La lista se calcula aquí, no la manda la ventana. Borrar archivos queda fuera.
+  const {items}=await ops.advise(),active=tw.pending();
+  const names=items.map(i=>i.name).filter(name=>!tweaks.BUTTONS[name].includes('temp')&&!active.includes(name));
+  if(!names.length)return {message:'Los recomendados ya están activos.'};
+  const {response}=await dialog.showMessageBox(assistant,{type:'question',buttons:['Cancelar','Activar'],defaultId:0,cancelId:0,message:'¿Activar '+names.length+' ajustes recomendados?',detail:names.join('\n')+'\n\nPuedes apagar cada uno después desde la app.'});
+  if(response!==1)return {message:'Cancelado. No se cambió nada.'};
+  let ok=0,failed=0;
+  for(const name of names){
+    try{const {results=[]}=await launch(name);if(results.every(r=>r.ok))ok++;else failed++;}catch{failed++;}
+  }
+  if(!win.isDestroyed())win.webContents.send('profiles-changed');
+  return {message:ok+' activados'+(failed?', '+failed+' con error (mira el Historial)':'')+'.'};
 }
 const ops={
   assistantOpen:()=>{openAssistant(true);},
-  assistantClose:()=>{saveAssistant({open:false});assistant?.close();},
-  assistantCollapse:collapsed=>{if(assistant)sizeAssistant(collapsed===true);},
+  assistantClose:()=>{saveAssistant({open:false});assistantExpanded=false;assistant?.close();},
+  assistantCollapse:collapsed=>{assistantExpanded=collapsed!==true;if(assistant)sizeAssistant(collapsed===true);},
   advise:async()=>{
     // Saber si es portátil tarda varios segundos: se mira una vez.
     assistantLaptop??=ops.pcStatus().then(status=>Boolean(status.battery),()=>false);
@@ -123,18 +168,10 @@ const ops={
     });
   },
   assistantApply:async()=>{
-    // La lista se calcula aquí, no la manda la ventana. Borrar archivos queda fuera.
-    const {items}=await ops.advise(),active=tw.pending();
-    const names=items.map(i=>i.name).filter(name=>!tweaks.BUTTONS[name].includes('temp')&&!active.includes(name));
-    if(!names.length)return {message:'Los recomendados ya están activos.'};
-    const {response}=await dialog.showMessageBox(assistant,{type:'question',buttons:['Cancelar','Activar'],defaultId:0,cancelId:0,message:'¿Activar '+names.length+' ajustes recomendados?',detail:names.join('\n')+'\n\nPuedes apagar cada uno después desde la app.'});
-    if(response!==1)return {message:'Cancelado. No se cambió nada.'};
-    let ok=0,failed=0;
-    for(const name of names){
-      try{const {results=[]}=await launch(name);if(results.every(r=>r.ok))ok++;else failed++;}catch{failed++;}
-    }
-    if(!win.isDestroyed())win.webContents.send('profiles-changed');
-    return {message:ok+' activados'+(failed?', '+failed+' con error (mira el Historial)':'')+'.'};
+    // Mientras decide, Nimbo no se esconde: la confirmación cuelga de su ventana.
+    assistantAsking=true;
+    try{return await applyRecommended();}
+    finally{assistantAsking=false;followAssistant();}
   },
   fpsList:()=>readAssistant().fps||[],
   fpsAdd:entry=>{
@@ -544,7 +581,8 @@ app.whenReady().then(async()=>{
   win.webContents.on('did-finish-load',reportVisibility);
   win.loadFile('src/renderer/index.html');
   win.on('closed',()=>{quitting=true;assistant?.destroy();});
-  if(readAssistant().open!==false)win.webContents.once('did-finish-load',()=>openAssistant(false));
+  for(const event of ['focus','blur','minimize','restore','show','hide'])win.on(event,followAssistant);
+  win.webContents.once('did-finish-load',followAssistant);
   createTray();
   scheduleMonitor();
   updateGaming();
