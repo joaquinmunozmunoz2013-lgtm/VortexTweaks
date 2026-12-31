@@ -1,4 +1,4 @@
-/* Rediseño 2: grafito y cobre, listas ordenadas, sin brillos. Se carga al final. */
+/* Rediseño 2: negro y gris claro, listas ordenadas, sin brillos. Se carga al final. */
 
 /* Fondo quieto */
 html main.is-home::before,html main.is-home::after{display:none}

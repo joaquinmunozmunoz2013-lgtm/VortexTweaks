@@ -841,7 +841,7 @@ function ensureNewTools(){
   };
 }
 function ensureSettings(){
-  const accents={copper:'#d5905f',blue:'#72a7ff',violet:'#b49aff',green:'#63d5aa',red:'#ff8d9a',windows:'#72a7ff'};
+  const accents={silver:'#d0d0d0',copper:'#d5905f',blue:'#72a7ff',violet:'#b49aff',green:'#63d5aa',red:'#ff8d9a',windows:'#72a7ff'};
   const accent=$('settings-accent');
   const background=$('settings-background');
   const animations=$('settings-motion');
@@ -869,8 +869,11 @@ function ensureSettings(){
     } else if(!$('home').hidden) stats().catch(()=>{});
   };
   // El rediseño estrena color una sola vez; después manda lo que elija la persona.
-  if(localStorage.getItem('nimbo-design')!=='3'){localStorage.setItem('vortex-accent','copper');localStorage.setItem('nimbo-design','3');}
-  accent.value=Object.hasOwn(accents,localStorage.getItem('vortex-accent'))?localStorage.getItem('vortex-accent'):'copper';
+  if(localStorage.getItem('nimbo-design')!=='4'){
+    if(['copper',null].includes(localStorage.getItem('vortex-accent'))||localStorage.getItem('nimbo-design')!=='3')localStorage.setItem('vortex-accent','silver');
+    localStorage.setItem('nimbo-design','4');
+  }
+  accent.value=Object.hasOwn(accents,localStorage.getItem('vortex-accent'))?localStorage.getItem('vortex-accent'):'silver';
   const applyAccent=async()=>{
     let color=accents[accent.value];
     if(accent.value==='windows'){

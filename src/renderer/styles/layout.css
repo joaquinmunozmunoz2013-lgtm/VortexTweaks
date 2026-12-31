@@ -7,7 +7,7 @@
   --shadow:0 4px 16px #0000000a;
 }
 html:is([data-theme=white],[data-theme=gray]) {
-  --ink-accent:color-mix(in srgb,var(--accent) 55%,#06132c);
+  --ink-accent:color-mix(in srgb,var(--accent) 40%,#101114);
   --success:#08765c;
 }
 body {overflow:hidden;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif}

@@ -4,7 +4,7 @@
   // La ventana de Nimbo solo copia el color que eligió la ventana principal.
   if(!side){
     const paint=()=>{
-      root.style.setProperty('--a',localStorage.getItem('nimbo-color')||'#d5905f');
+      root.style.setProperty('--a',localStorage.getItem('nimbo-color')||'#d0d0d0');
       const png=localStorage.getItem('nimbo-icon');
       if(png)document.querySelectorAll('img[src*="vortex-icon"],img[data-app-icon]').forEach(node=>{node.dataset.appIcon='1';node.src=png;});
     };
@@ -81,8 +81,8 @@
   // Icono de la app: la N con sus dos controles, teñida con el acento elegido.
   const mix=(hex,other,amount)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-amount)+parseInt(other.slice(i,i+2),16)*amount).toString(16).padStart(2,'0')).join('');
   const artwork=color=>{
-    const knob=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="86" fill="#f6f1ea" stroke="#1b1a18" stroke-width="28"/><circle cx="'+x+'" cy="'+y+'" r="27" fill="'+color+'"/>';
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="300" y1="260" x2="724" y2="760"><stop offset="0" stop-color="'+mix(color,'#ffffff',.32)+'"/><stop offset="1" stop-color="'+mix(color,'#000000',.14)+'"/></linearGradient></defs><rect x="32" y="32" width="960" height="960" rx="224" fill="#1b1a18"/><rect x="62" y="62" width="900" height="900" rx="196" fill="none" stroke="'+mix(color,'#1b1a18',.6)+'" stroke-width="7"/><path d="M300 760V264L724 760V264" fill="none" stroke="url(#g)" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>'+knob(300,610)+knob(724,414)+'</svg>';
+    const knob=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="86" fill="#f5f5f5" stroke="#141414" stroke-width="28"/><circle cx="'+x+'" cy="'+y+'" r="27" fill="'+color+'"/>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="300" y1="260" x2="724" y2="760"><stop offset="0" stop-color="'+mix(color,'#ffffff',.32)+'"/><stop offset="1" stop-color="'+mix(color,'#000000',.14)+'"/></linearGradient></defs><rect x="32" y="32" width="960" height="960" rx="224" fill="#141414"/><rect x="62" y="62" width="900" height="900" rx="196" fill="none" stroke="'+mix(color,'#141414',.6)+'" stroke-width="7"/><path d="M300 760V264L724 760V264" fill="none" stroke="url(#g)" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>'+knob(300,610)+knob(724,414)+'</svg>';
   };
   let painted='',current='';
   // También los diálogos que se crean después reciben el icono del color elegido.

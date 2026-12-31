@@ -39,15 +39,20 @@ html[data-theme] .grid:not(#profile-grid)>.tweak p{display:-webkit-box;-webkit-b
 @media(prefers-reduced-motion:reduce){.tweak-panel{transition:none}}
 body.no-motion .tweak-panel{transition:none}
 
-/* Un color por sección, el mismo en el menú, la cabecera y las tarjetas */
-#gaming,[data-key=gaming]{--category:light-dark(#7643b7,#c29bff)}
-#performance,[data-key=performance]{--category:light-dark(#a04a00,#ffb067)}
-#network,[data-key=network]{--category:light-dark(#006880,#56d5ec)}
-#system,[data-key=system]{--category:light-dark(#005d96,#7dbbff)}
-#privacy,[data-key=privacy]{--category:light-dark(#a13163,#ff9bbb)}
-#cleanup,[data-key=cleanup]{--category:light-dark(#006b50,#70ddae)}
-.sidebar button[data-key] .nav-icon{color:var(--category,inherit)}
-html[data-theme] .sidebar nav button:is([data-key=gaming],[data-key=performance],[data-key=network],[data-key=system],[data-key=privacy],[data-key=cleanup]):is(.on,:hover){color:var(--text);background:color-mix(in srgb,var(--category) 14%,var(--sidebar))}
-html[data-theme] :is(#gaming,#performance,#network,#system,#privacy,#cleanup)>.intro{padding:16px 18px;border-radius:10px;background:color-mix(in srgb,var(--category) 11%,var(--panel))}
-html[data-theme] :is(#gaming,#performance,#network,#system,#privacy,#cleanup) :is(.power-switch[aria-checked=true] .switch-track){background:var(--category)}
-html[data-theme] .grid .tweak.is-on .tweak-title h3::after{background:var(--category);color:light-dark(#fff,#0b1220)}
+/* Negro y gris claro: todas las secciones usan el color de acento */
+html[data-theme] :is(#gaming,#network,#performance,#system,#privacy,#cleanup,[data-group]){--category:var(--ink-accent)}
+html[data-theme] :is(#gaming,#performance,#network,#system,#privacy,#cleanup)>.intro{padding:16px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+html[data-theme] .grid .tweak.is-on .tweak-title h3::after{color:light-dark(#fff,#0b0b0b)}
+html[data-theme] .switch-track{background:light-dark(#8a8f98,#5a5a5a)}
+html[data-theme] :is(.power-switch,#ram-auto-toggle)[aria-checked=true] .switch-track{background:var(--ink-accent)}
+html[data-theme] :is(.power-switch,#ram-auto-toggle)[aria-checked=true] .switch-thumb{background:light-dark(#fff,#111)}
+html[data-theme] .ram-action{border-color:var(--line)!important;color:var(--text)!important}
+html[data-theme] #global-search{border-color:var(--line)}
+html[data-theme] .notification-card{background:var(--panel);border-color:var(--line);color:var(--text)}
+html[data-theme] .brand span{color:var(--ink-accent)}
+html[data-theme] .notification-card:not(.success) .notification-icon{background:var(--control)}
+html[data-theme] .notification-card p{color:var(--muted)}
+html[data-theme] .optimization-dialog{border-color:var(--line)}
+html[data-theme] .optimization-dialog::backdrop{background:#000b}
+html[data-theme] #settings .settings-panel input[type=checkbox]:not(:checked){background:light-dark(#8a8f98,#5a5a5a)}
+html[data-theme] #settings .settings-panel input[type=checkbox]:checked::before,html[data-theme] #settings .settings-panel input[type=checkbox]:checked::after{background:light-dark(#fff,#111)}
