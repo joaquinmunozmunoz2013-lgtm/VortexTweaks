@@ -137,10 +137,10 @@ const profileDescriptions={
 };
 const featuredProfiles=['Perfil Gaming','Perfil Streaming','Perfil Notebook seguro'];
 const extraCategories={
-  system:['Ocultar Widgets','Ocultar Chat','Ocultar Vista de tareas','Mostrar extensiones','Mostrar archivos ocultos','Ruta completa del Explorador','Explorador en Este equipo','Sin archivos recientes','Sin carpetas frecuentes','Modo oscuro de Windows','Mostrar segundos en el reloj','Finalizar tarea desde la barra','Reducir retraso de inicio','Búsqueda de Inicio más limpia','Listas del Explorador más rápidas','Sin sombras del Explorador','Barra de estado del Explorador','Explorador separado','Sin avisos de disco lleno','Pantalla de bloqueo limpia','Sin precarga de Edge','Ocultar Game Bar','Sin recientes en listas rápidas','Conservar miniaturas','Composición visual estable','Desactivar Aero Shake','Sin sugerencias de Snap','No agrupar botones de tareas'],
-  privacy:['Sin sugerencias en bloqueo','Sin consejos de Windows','Sin pantalla de bienvenida','Sin sugerencias en Configuración','Sin recomendaciones de Inicio','Silenciar notificaciones','Sin sonidos de notificación','Desactivar historial del portapapeles','Sin historial de actividad'],
-  performance:['Vista previa del mouse ajustada','Teclado más rápido','Pantalla completa compatible'],
-  cleanup:['DNS seguro preferido']
+  system:['Ocultar Vista de tareas','Mostrar extensiones','Mostrar archivos ocultos','Ruta completa del Explorador','Explorador en Este equipo','Sin archivos recientes','Sin carpetas frecuentes','Modo oscuro de Windows','Mostrar segundos en el reloj','Finalizar tarea desde la barra','Reducir retraso de inicio','Búsqueda de Inicio más limpia','Sin sombras del Explorador','Barra de estado del Explorador','Explorador separado','Pantalla de bloqueo limpia','Ocultar Game Bar','Sin recientes en listas rápidas','Desactivar Aero Shake','Sin sugerencias de Snap','No agrupar botones de tareas'],
+  privacy:['Sin sugerencias en bloqueo','Sin consejos de Windows','Sin pantalla de bienvenida','Sin sugerencias en Configuración','Sin recomendaciones de Inicio','Silenciar notificaciones','Sin sonidos de notificación','Desactivar historial del portapapeles'],
+  performance:['Teclado más rápido','Pantalla completa compatible'],
+  cleanup:[]
 };
 for(const [category,names] of Object.entries(extraCategories)) for(const name of names) meta[name]=[category,'▣',name+'. Puedes restaurar el valor anterior al apagar este ajuste.'];
 Object.assign(meta,{
@@ -148,26 +148,22 @@ Object.assign(meta,{
   'Mostrar segundos en el reloj':['system','◷','Muestra los segundos en el reloj de la barra de tareas. Puede requerir reiniciar el Explorador.'],
   'Finalizar tarea desde la barra':['system','■','Añade Finalizar tarea al menú contextual de la barra de tareas en versiones compatibles.'],
   'Reducir retraso de inicio':['system','↗','Quita el retraso heredado que Windows aplica a algunas aplicaciones al iniciar sesión.'],
-  'Sin historial de actividad':['privacy','◉','Evita que Windows publique y cargue el historial de actividad del usuario.'],
   'Modo juego individual':['gaming','◎','Activa solamente Modo de juego de Windows, conservando el plan de energía actual.'],
   'Desactivar captura en segundo plano':['gaming','▣','Desactiva capturas de Game DVR, sin cambiar OBS ni la prioridad de los procesos.'],
   'Sin Game Bar desde el mando':['gaming','◎','Evita que el botón del mando abra Game Bar.'],
   'Sin atajo de captura de juego':['gaming','▣','Desactiva el atajo personalizable de captura de Game Bar.'],
   'Sin atajo de grabación':['gaming','▣','Desactiva el atajo personalizable de grabación de Game Bar.'],
   'Sin grabación histórica por atajo':['gaming','▣','Desactiva el atajo para guardar una grabación histórica de Game Bar.'],
-  'Ocultar Game Bar':['gaming','▣','Reduce el panel de inicio de Game Bar en versiones compatibles.'],
-  'Pantalla completa compatible':['gaming','▣','Cambia el comportamiento de optimizaciones de pantalla completa en versiones compatibles. Puede variar el rendimiento.'],
+  'Ocultar Game Bar':['gaming','▣','Quita el panel de Game Bar que aparece al abrir un juego.'],
+  'Pantalla completa compatible':['gaming','▣','Usa la pantalla completa clásica. Pruébalo solo si un juego da tirones: en muchos no ayuda.'],
   'Más aplicaciones fijadas en Inicio':['system','▦','Selecciona la distribución con más aplicaciones fijadas en Windows 11 compatible.'],
   'Mostrar todos los accesos de Inicio':['system','▦','Muestra de forma predeterminada todos los elementos fijados en Inicio, si la versión lo admite.'],
-  'Sin historial de búsqueda del Explorador':['privacy','◉','Evita sugerencias basadas en búsquedas anteriores del Explorador. Directiva para ediciones compatibles.'],
-  'No registrar documentos remotos':['network','⌁','Evita rastrear documentos de red en las listas rápidas. Directiva para ediciones compatibles; no cambia la velocidad de Internet.'],
   'CPU al 85 % en batería':['performance','◴','Limita la CPU al 85 % mientras usas batería en el plan activo. Reduce consumo potencialmente a costa de rendimiento.'],
   'CPU al 100 % conectado':['performance','⚡','Permite el estado máximo de CPU en el plan activo al estar conectado a corriente. Puede aumentar consumo.'],
   'Pantalla en reposo a los 3 minutos':['performance','◷','Apaga la pantalla tras tres minutos de inactividad en batería.'],
   'Pantalla en reposo a los 15 minutos':['performance','◷','Apaga la pantalla tras quince minutos de inactividad conectado a corriente.'],
   'Plan equilibrado de energía':['performance','◐','Selecciona el plan equilibrado sin aplicar otros cambios.'],
   'Vaciar caché DNS':['network','⌁','Vacía la caché DNS del sistema para solucionar problemas de resolución.'],
-  'DNS seguro preferido':['network','⌁','Configura la preferencia DNS compatible con el sistema. No garantiza menos ping.'],
   "Sin atajo de cámara de Game Bar":["gaming","◎","Desactiva el acceso personalizado de cámara de Game Bar. Conserva los permisos de cámara."],
   "Sin atajo de micrófono de Game Bar":["gaming","◎","Desactiva el atajo personalizado de captura del micrófono de Game Bar."],
   "Sin atajo personalizado de Game Bar":["gaming","◎","Desactiva el atajo personalizado de Game Bar en versiones compatibles."],
@@ -318,11 +314,12 @@ function createTweakToolbar(id){
   toolbar.innerHTML=`<input type="search" placeholder="Buscar ajustes…" aria-label="Buscar ajustes">
     <button type="button" class="filter-new" aria-pressed="false">Nuevos</button>
     <button type="button" class="filter-favorites" aria-pressed="false">Favoritos</button>
-    <select aria-label="Filtrar por impacto">
+    <select aria-label="Filtrar por impacto o rendimiento">
       <option value="todos">Todos los impactos</option>
       <option value="bajo">Impacto bajo</option>
       <option value="medio">Impacto medio</option>
       <option value="alto">Impacto alto</option>
+      ${grid.querySelector('[data-gain]')?'<option value="gain">Mejoran el rendimiento</option>':''}
     </select>
     <button type="button" class="sort-tweaks">Ordenar A–Z</button>
     <span class="tweak-count" role="status" aria-live="polite"></span>`;
@@ -343,7 +340,7 @@ function createTweakToolbar(id){
     for(const item of grid.children){
       item.hidden=(onlyNew&&!item.classList.contains('new-tweak'))||
         (onlyFavorites&&!item.querySelector('.favorite-toggle.is-favorite'))||
-        (filter.value!=='todos'&&item.dataset.impact!==filter.value)||
+        (filter.value==='gain'?!item.dataset.gain:filter.value!=='todos'&&item.dataset.impact!==filter.value)||
         !item.textContent.toLocaleLowerCase().includes(query);
       if(!item.hidden)count++;
     }
@@ -439,7 +436,9 @@ ut.catalog().then(async catalog=>{
   }
   const categories={gaming:'\uE7FC',performance:'\uE9D9',network:'\uE701',privacy:'\uE72E',system:'\uE770',cleanup:'\uE74D'};
   const isNew=name=>Object.hasOwn(newTweaks,name);
-  for(const name of [...catalog.buttons].sort((a,b)=>Number(isNew(b))-Number(isNew(a)))){
+  // Primero lo que mejora el rendimiento, después lo nuevo.
+  const rank=name=>catalog.impacts?.[name]?.gain?2:Number(isNew(name));
+  for(const name of [...catalog.buttons].sort((a,b)=>rank(b)-rank(a))){
     const [category,icon,description]=meta[name];
     // Un ajuste nuevo sin icono propio usa el de su categoría.
     const element=card(name,description,(isNew(name)&&icon)||categories[category],false,catalog.impacts?.[name]);
@@ -457,13 +456,10 @@ ut.catalog().then(async catalog=>{
       label.textContent='Nuevo';
       title.append(label);
     }
-    if(catalog.unavailable?.includes(name)){
-      const button=element.querySelector('.power-switch');
-      button.disabled=true;
-      button.dataset.unavailable='true';
-      button.title='Requiere Windows Pro, Enterprise o Education';
-      element.querySelector('.tweak-detail').textContent='Requiere una edición compatible de Windows';
-    }
+    const {gain,oneShot}=catalog.impacts?.[name]||{};
+    const detail=element.querySelector('.tweak-detail');
+    if(gain){element.dataset.gain='true';detail.textContent='Rendimiento: '+gain;}
+    else if(!oneShot)detail.textContent=['gaming','performance'].includes(category)?'No cambia los FPS':'';
     $(category+'-grid').append(element);
   }
   for(const id of Object.keys(categories))createTweakToolbar(id);

@@ -124,8 +124,8 @@ const ops={
   },
   assistantApply:async()=>{
     // La lista se calcula aquí, no la manda la ventana. Borrar archivos queda fuera.
-    const {items}=await ops.advise(),active=tw.pending(),blocked=unavailableSettings();
-    const names=items.map(i=>i.name).filter(name=>!tweaks.BUTTONS[name].includes('temp')&&!active.includes(name)&&!blocked.includes(name));
+    const {items}=await ops.advise(),active=tw.pending();
+    const names=items.map(i=>i.name).filter(name=>!tweaks.BUTTONS[name].includes('temp')&&!active.includes(name));
     if(!names.length)return {message:'Los recomendados ya están activos.'};
     const {response}=await dialog.showMessageBox(assistant,{type:'question',buttons:['Cancelar','Activar'],defaultId:0,cancelId:0,message:'¿Activar '+names.length+' ajustes recomendados?',detail:names.join('\n')+'\n\nPuedes apagar cada uno después desde la app.'});
     if(response!==1)return {message:'Cancelado. No se cambió nada.'};
@@ -359,11 +359,7 @@ async function buildProReport(){
   const stats=sys.stats(),pro=require('./src/main/proReport');
   return {report:pro.evaluate({status,stats,missing,systemDrive:(process.env.SystemDrive||'C:')[0]}),components:stats.components,pro};
 }
-function unavailableSettings(){
-  return /\bHome\b/i.test(require('os').version())?['Sin historial de búsqueda del Explorador','No registrar documentos remotos']:[];
-}
 async function launch(name){
-  if(unavailableSettings().includes(name))throw new Error('Este ajuste requiere Windows Pro, Enterprise o Education.');
   const ids=tweaks.BUTTONS[name]||tweaks.PROFILES[name];
   if(!ids) throw new Error('Acción no permitida');
   if(ids.includes('temp')&&!await confirm('¿Eliminar archivos temporales antiguos?','Se eliminarán temporales de más de 24 horas. Los archivos borrados no se recuperan con una copia de ajustes.'))return {message:'Cancelado. No se eliminó ningún archivo.'};
@@ -460,7 +456,6 @@ Object.assign(ops,{
       version:app.getVersion(),
       buttons:Object.keys(tweaks.BUTTONS),
       profiles:Object.keys(tweaks.PROFILES),
-      unavailable:unavailableSettings(),
       impacts:buildImpactCatalog(tweaks.BUTTONS,tweaks.PROFILES),
       profileActionCounts:Object.fromEntries(profiles.map(([name,ids])=>[name,ids.length])),
       profileActions:Object.fromEntries(profiles.map(([name,ids])=>[name,ids.map(id=>tweaks.A[id].label)]))
@@ -515,7 +510,7 @@ function createTray(){
   ])));
 }
 
-app.whenReady().then(()=>{
+app.whenReady().then(async()=>{
   logger.init(app.getPath('userData'));
   startupManager=startup.create(path.join(app.getPath('userData'),'inicio-desactivado.json'));
   if(app.isPackaged){
@@ -530,6 +525,9 @@ app.whenReady().then(()=>{
     setInterval(check,6*60*60*1000);
   }
   tw=tweaks.create({file:path.join(app.getPath('userData'),'copia.json'),cleaner,net});
+  // Antes de abrir la ventana: comparte el turno con los demás cambios de Windows.
+  try{for(const name of await tw.cleanRetired())logger.add('Retirado: '+name,'Correcto');}
+  catch(error){logger.add('Ajustes retirados',error.message);}
   for(const [name,fn] of Object.entries(ops)) ipcMain.handle(name,(e,arg)=>{
     const fromAssistant=assistant&&e.sender===assistant.webContents&&ASSISTANT_OPS.includes(name);
     if(e.sender!==win.webContents&&!fromAssistant) throw new Error('Origen no permitido');

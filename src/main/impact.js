@@ -38,6 +38,23 @@ for(const [level,reason,ids] of groups){
   for(const id of ids)actionImpacts.set(id,{level,reason});
 }
 const ranks={bajo:0,medio:1,alto:2};
+// Qué gana el equipo y cuándo. Solo lo que cambia trabajo real de CPU, GPU, disco o red; nada de cifras de FPS.
+const GAINS={
+  'Activar alto rendimiento':'La CPU sube de velocidad sin esperar. Se nota más viniendo de Equilibrado.',
+  'Activar modo gaming':'Windows frena sus tareas mientras juegas y la CPU responde antes.',
+  'Optimizar Windows para juegos':'Junta Modo de juego, sin grabación de fondo y plan de alto rendimiento.',
+  'Modo juego individual':'Windows frena sus tareas mientras juegas. Útil si la CPU va justa.',
+  'Desactivar captura en segundo plano':'Libera GPU y disco si Windows estaba grabando.',
+  'Impulso de CPU al máximo conectado':'Más velocidad punta si usas el plan Equilibrado.',
+  'Sin estacionar núcleos conectado':'Menos tirones si usas el plan Equilibrado.',
+  'PCI Express sin ahorro conectado':'La gráfica no espera a despertar su enlace.',
+  'Refrigeración activa conectado':'Retrasa la bajada de velocidad por calor.',
+  'CPU al 100 % conectado':'Solo ayuda si la CPU estaba limitada.',
+  'Desactivar efectos visuales':'Libera GPU y memoria. Se nota en equipos modestos.',
+  'Wi-Fi de máximo rendimiento conectado':'Menos picos de ping por Wi-Fi. Con cable no cambia.',
+  'Reducir retraso de inicio':'Tus programas de inicio se abren antes.',
+  'Abrir apps de inicio sin esperar':'Tus programas de inicio se abren antes.'
+};
 function classify(ids){
   const impacts=ids.map(id=>actionImpacts.get(id)||{level:'medio',reason:'Requiere revisar los efectos de este ajuste.'});
   const level=impacts.reduce((highest,item)=>ranks[item.level]>ranks[highest]?item.level:highest,'bajo');
@@ -45,6 +62,6 @@ function classify(ids){
   return {level,reason:reasons.join(' '),oneShot:ids.every(id=>id==='temp'||id==='dns'),irreversible:ids.includes('temp')};
 }
 function buildImpactCatalog(buttons,profiles){
-  return Object.fromEntries(Object.entries({...buttons,...profiles}).map(([name,ids])=>[name,classify(ids)]));
+  return Object.fromEntries(Object.entries({...buttons,...profiles}).map(([name,ids])=>[name,{...classify(ids),gain:GAINS[name]}]));
 }
-module.exports={actionImpacts,classify,buildImpactCatalog};
+module.exports={GAINS,actionImpacts,classify,buildImpactCatalog};

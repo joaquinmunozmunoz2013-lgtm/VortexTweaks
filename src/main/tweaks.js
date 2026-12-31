@@ -9,14 +9,14 @@ const A={
   high:power('high','Plan de energía de alto rendimiento'),
   balanced:power('balanced','Plan de energía equilibrado'),
   saver:power('saver','Plan de ahorro de energía'),
-  gamemode:{label:'Activar Modo de juego de Windows',steps:[dw('HKCU\\Software\\Microsoft\\GameBar','AutoGameModeEnabled','0x1')]},
+  gamemode:{label:'Activar Modo de juego de Windows',steps:[dw('HKCU\\Software\\Microsoft\\GameBar','AutoGameModeEnabled','0x1'),dw('HKCU\\Software\\Microsoft\\GameBar','AllowAutoGameMode','0x1')]},
   dvr:{label:'Desactivar grabación en segundo plano (Game DVR)',steps:[dw('HKCU\\System\\GameConfigStore','GameDVR_Enabled','0x0'),dw(CV+'GameDVR','AppCaptureEnabled','0x0')]},
   background:{label:'Limitar apps en segundo plano (efecto limitado en Windows 11; pueden fallar notificaciones)',steps:[dw(CV+'BackgroundAccessApplications','GlobalUserDisabled','0x1')]},
   visual:{label:'Reducir transparencias y animaciones (al volver a iniciar sesión)',steps:[dw(CV+'Themes\\Personalize','EnableTransparency','0x0'),dw(CV+'Explorer\\Advanced','TaskbarAnimations','0x0'),{type:'reg',key:'HKCU\\Control Panel\\Desktop\\WindowMetrics',name:'MinAnimate',kind:'REG_SZ',data:'0'}]},
   privacy:{label:'Desactivar ID de publicidad, sugerencias y experiencias personalizadas',steps:[dw(CV+'AdvertisingInfo','Enabled','0x0'),dw(CV+'Privacy','TailoredExperiencesWithDiagnosticDataEnabled','0x0'),dw(CV+'ContentDeliveryManager','SubscribedContent-338389Enabled','0x0')]},
   mouse:{label:'Desactivar aceleración del mouse (movimiento más predecible)',steps:[{type:'reg',key:'HKCU\\Control Panel\\Mouse',name:'MouseSpeed',kind:'REG_SZ',data:'0'},{type:'reg',key:'HKCU\\Control Panel\\Mouse',name:'MouseThreshold1',kind:'REG_SZ',data:'0'},{type:'reg',key:'HKCU\\Control Panel\\Mouse',name:'MouseThreshold2',kind:'REG_SZ',data:'0'}]},
   suggestions:{label:'Reducir sugerencias del menú Inicio y contenido promocional',steps:[dw(CV+'ContentDeliveryManager','SystemPaneSuggestionsEnabled','0x0'),dw(CV+'ContentDeliveryManager','SubscribedContent-338388Enabled','0x0')]},
-  notifications:{label:'Reducir notificaciones de sugerencias de Windows',steps:[dw(CV+'SoftLanding','SystemPaneSuggestionsEnabled','0x0'),dw(CV+'Explorer\\Advanced','ShowSyncProviderNotifications','0x0')]},
+  notifications:{label:'Reducir notificaciones de sugerencias de Windows',steps:[dw(CV+'Explorer\\Advanced','ShowSyncProviderNotifications','0x0')]},
   search:{label:'Desactivar búsquedas destacadas de Windows',steps:[dw(CV+'Search','SearchboxTaskbarMode','0x0')]},
   lockAds:{label:'Ocultar sugerencias de la pantalla de bloqueo',steps:[dw(CV+'ContentDeliveryManager','RotatingLockScreenOverlayEnabled','0x0')]},
   tips:{label:'Ocultar consejos durante el uso de Windows',steps:[dw(CV+'ContentDeliveryManager','SoftLandingEnabled','0x0')]},
@@ -42,7 +42,7 @@ const A={
   taskbar:{label:'Mostrar todas las aplicaciones en la barra de tareas',steps:[dw(CV+'Explorer\\Advanced','TaskbarGlomLevel','0x2')]},
   notificationsOff:{label:'Desactivar notificaciones del sistema para este usuario',steps:[dw(CV+'PushNotifications','ToastEnabled','0x0')]},
   sounds:{label:'Desactivar sonidos de notificación',steps:[dw(CV+'Notifications\\Settings','NOC_GLOBAL_SETTING_ALLOW_NOTIFICATION_SOUND','0x0')]},
-  clipboard:{label:'Desactivar historial del portapapeles',steps:[dw(CV+'System','EnableClipboardHistory','0x0')]},
+  clipboard:{label:'Desactivar historial del portapapeles',steps:[dw('HKCU\\Software\\Microsoft\\Clipboard','EnableClipboardHistory','0x0')]},
   temp:{label:'Borrar temporales de más de 24 h (no se puede deshacer)',steps:[{type:'temp'}]},
   dns:{label:'Vaciar caché DNS (no necesita deshacerse)',steps:[{type:'dns'}]}
 };
@@ -57,8 +57,8 @@ Object.assign(A,{
   edgePreload:{label:'Evitar precarga de Edge al iniciar Windows',steps:[dw(CV+'Microsoft\\Edge\\Main','AllowPrelaunch','0x0'),dw(CV+'Microsoft\\Edge\\Main','AllowTabPreloading','0x0')]},
   mouseHover:{label:'Ajustar retraso de vista previa del mouse',steps:[{type:'reg',key:'HKCU\\Control Panel\\Mouse',name:'MouseHoverTime',kind:'REG_SZ',data:'400'}]},
   keyboardDelay:{label:'Reducir retraso inicial del teclado',steps:[{type:'reg',key:'HKCU\\Control Panel\\Keyboard',name:'KeyboardDelay',kind:'REG_SZ',data:'0'}]},
-  gameBar:{label:'Ocultar botón de Game Bar',steps:[dw(CV+'GameBar','ShowStartupPanel','0x0')]},
-  fullscreenOpt:{label:'Desactivar optimizaciones de pantalla completa',steps:[dw('HKCU\\System\\GameConfigStore','GameDVR_FSEBehaviorMode','0x2')]},
+  gameBar:{label:'Ocultar botón de Game Bar',steps:[dw('HKCU\\Software\\Microsoft\\GameBar','ShowStartupPanel','0x0')]},
+  fullscreenOpt:{label:'Desactivar optimizaciones de pantalla completa',steps:[['GameDVR_FSEBehaviorMode',2],['GameDVR_HonorUserFSEBehaviorMode',1],['GameDVR_DXGIHonorFSEWindowsCompatible',1],['GameDVR_EFSEFeatureFlags',0]].map(([name,data])=>dw('HKCU\\System\\GameConfigStore',name,'0x'+data))},
   dnsOverHttps:{label:'Preferir DNS seguro del sistema',steps:[dw(CV+'Internet Settings','EnableAutoDoh','0x2')]},
   recentJumplists:{label:'Ocultar elementos recientes de listas rápidas',steps:[dw(CV+'Explorer\\Advanced','Start_TrackDocs','0x0')]},
   thumbnailCache:{label:'Mantener miniaturas del Explorador',steps:[dw(CV+'Explorer\\Advanced','DisableThumbnailCache','0x0')]},
@@ -345,6 +345,14 @@ function create({file,cleaner,net,run=(c,a)=>execFile(c,a,{windowsHide:true})}){
     if(!entry.items.length){backup.splice(index,1);save(backup);}
     return [{label:'Apagar: '+name,ok:!failed.length,note:failed.length?`${failed.length} ajustes no se pudieron restaurar`:''}];
   });
+  // Apaga lo que quedó activo de ajustes retirados o que apuntaban a otra clave; devuelve los nombres.
+  const cleanRetired=async()=>{
+    const stale=load().filter(({name,items})=>RETIRED.includes(name)||
+      (BUTTONS[name]&&items.length&&!items.some(item=>BUTTONS[name].some(id=>A[id].steps.some(step=>same(item,{...step,scheme:item.scheme})))))).map(entry=>entry.name);
+    const done=[];
+    for(const name of stale)if((await remove(name))[0].ok)done.push(name);
+    return done;
+  };
   const exportBackup=()=>({format:'vortextweaks-settings',schema:1,createdAt:new Date().toISOString(),activeTweaks:load()});
   const importBackup=data=>lock(async()=>{
     if(!data||data.format!=='vortextweaks-settings'||data.schema!==1||!Array.isArray(data.activeTweaks))throw new Error('La copia no es compatible con NimboTweaks. No se cambió ningún ajuste.');
@@ -415,7 +423,7 @@ function create({file,cleaner,net,run=(c,a)=>execFile(c,a,{windowsHide:true})}){
     }
     return results;
   };
-  return {apply,undo,remove,preview,preferences,cancel:()=>{stop=true;},pending:()=>load().map(e=>e.name),exportBackup,importBackup,verify};
+  return {apply,undo,remove,cleanRetired,preview,preferences,cancel:()=>{stop=true;},pending:()=>load().map(e=>e.name),exportBackup,importBackup,verify};
 }
 // Ajustes importados: cada uno es un botón y, si lo indica, se suma a algún perfil.
 require('./moreTweaks').forEach(([name,,,steps,profiles=[]],index)=>{
@@ -424,4 +432,17 @@ require('./moreTweaks').forEach(([name,,,steps,profiles=[]],index)=>{
   BUTTONS[name]=[id];
   for(const profile of profiles)PROFILES['Perfil '+profile].push(id);
 });
-module.exports={A,BUTTONS,PROFILES,create};
+// Retirados tras auditarlos en Windows 11: sin administrador Windows los rechaza (Widgets, avisos de disco y
+// directivas), escriben donde Windows no mira o fijan el valor que ya viene puesto. Sus acciones siguen en A
+// para poder deshacerlos y restaurar copias antiguas.
+const RETIRED=['Ocultar Widgets','Ocultar Chat','Sin historial de actividad','Sin precarga de Edge','DNS seguro preferido',
+  'Conservar miniaturas','Composición visual estable','Vista previa del mouse ajustada','Listas del Explorador más rápidas',
+  'Sin avisos de disco lleno','Sin historial de búsqueda del Explorador','No registrar documentos remotos'];
+for(const name of RETIRED){
+  const [id]=BUTTONS[name];
+  delete BUTTONS[name];
+  for(const profile of Object.keys(PROFILES))PROFILES[profile]=PROFILES[profile].filter(item=>item!==id);
+}
+// Claves que versiones anteriores escribían en el sitio equivocado; solo sirven para aceptar sus copias.
+A.oldKeys={label:'Claves de versiones anteriores',steps:[dw(CV+'System','EnableClipboardHistory','0x0'),dw(CV+'GameBar','ShowStartupPanel','0x0'),dw(CV+'SoftLanding','SystemPaneSuggestionsEnabled','0x0')]};
+module.exports={A,BUTTONS,PROFILES,RETIRED,create};

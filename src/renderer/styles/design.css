@@ -25,18 +25,29 @@ html[data-theme] .intro h2{font-size:26px;letter-spacing:-.02em;margin-bottom:4p
 html[data-theme] .card,html[data-theme] .card:hover{border-radius:10px;border:1px solid var(--line);box-shadow:none;background:var(--panel)}
 html[data-theme] .home-overview .hero{background:var(--panel)}
 
-/* Ajustes como lista, uno por fila */
-html[data-theme] .grid:not(:where(#profile-grid)):has(>.tweak){grid-template-columns:1fr;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-html[data-theme] .grid:not(:where(#profile-grid))>.tweak,html[data-theme] .grid:not(:where(#profile-grid))>.tweak.is-on,html[data-theme] .grid:not(:where(#profile-grid))>.tweak:hover{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-content:center;padding:14px 18px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;transform:none;box-shadow:none}
-html[data-theme] .grid:not(:where(#profile-grid))>.tweak:hover{background:var(--control)}
-html[data-theme] .grid:not(:where(#profile-grid))>.tweak.is-on{background:var(--tint)}
-html[data-theme] .grid:not(:where(#profile-grid))>.tweak[hidden]{display:none}
-html[data-theme] .grid:not(:where(#profile-grid))>.tweak>:not(.tweak-footer){grid-column:1}
-html[data-theme] .grid:not(:where(#profile-grid))>.tweak .tweak-title{margin:0 0 3px}
-html[data-theme] .grid:not(:where(#profile-grid))>.tweak .tweak-title .icon{display:none}
-html[data-theme] .grid:not(:where(#profile-grid))>.tweak p{margin:0;max-width:75ch}
-html[data-theme] .grid:not(:where(#profile-grid))>.tweak small.tweak-detail{display:none}
-html[data-theme] .grid:not(:where(#profile-grid))>.tweak .tweak-footer{grid-column:2;grid-row:1/span 4;align-self:center;border:0;padding:0;margin:0}
+/* Ajustes en tarjetas cuadradas; crecen si el texto no cabe */
+html[data-theme] .grid:has(>.tweak):not(#profile-grid){grid-template-columns:repeat(auto-fill,minmax(254px,1fr));gap:12px}
+html[data-theme] .grid:not(#profile-grid)>.tweak:not([hidden]){display:flex;flex-direction:column;aspect-ratio:1;min-width:0;padding:16px;animation:tweak-in .26s cubic-bezier(.23,1,.32,1) backwards;transition:transform .18s cubic-bezier(.23,1,.32,1),background-color .16s ease,border-color .16s ease}
+@media(max-width:1000px){html[data-theme] .grid:has(>.tweak):not(#profile-grid){grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}html[data-theme] .grid:not(#profile-grid)>.tweak:not([hidden]){aspect-ratio:auto;min-height:240px}}
+html[data-theme] .grid:not(#profile-grid)>.tweak p{margin:0 0 10px;font-size:13px;line-height:1.5}
+html[data-theme] .grid:not(#profile-grid)>.tweak .tweak-detail{display:block!important;margin:auto 0 12px;line-height:1.45}
+html[data-theme] .grid>.tweak[data-gain] .tweak-detail{color:var(--text)}
+html[data-theme] .grid:not(#profile-grid)>.tweak .icon{transition:transform .22s cubic-bezier(.23,1,.32,1)}
+html[data-theme] .grid:not(#profile-grid)>.tweak.is-on .icon{transform:scale(1.12)}
+html[data-theme] .grid:not(#profile-grid)>.tweak .impact{white-space:nowrap}
+@media(hover:hover){html[data-theme] body:not(.no-motion) .grid:not(#profile-grid)>.tweak:hover{transform:translateY(-4px)}}
+html[data-theme] body:not(.no-motion) .grid:not(#profile-grid)>.tweak:has(button:active){transform:scale(.98)}
+@keyframes tweak-in{from{opacity:0;transform:translateY(10px) scale(.96)}}
+html[data-theme] .grid>.tweak:nth-child(2){animation-delay:30ms}
+html[data-theme] .grid>.tweak:nth-child(3){animation-delay:60ms}
+html[data-theme] .grid>.tweak:nth-child(4){animation-delay:90ms}
+html[data-theme] .grid>.tweak:nth-child(5){animation-delay:120ms}
+html[data-theme] .grid>.tweak:nth-child(6){animation-delay:150ms}
+html[data-theme] .grid>.tweak:nth-child(7){animation-delay:180ms}
+html[data-theme] .grid>.tweak:nth-child(8){animation-delay:210ms}
+html[data-theme] .grid>.tweak:nth-child(9){animation-delay:240ms}
+html[data-theme] body.no-motion .grid>.tweak:not([hidden]){animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){html[data-theme] .grid>.tweak:not([hidden]){animation:none!important;transition:none!important;transform:none!important}}
 
 /* Perfiles de Optimizar: siguen siendo tarjetas; la estrella va en la esquina para que el interruptor quepa en el pie */
 html[data-theme] #profile-grid>.tweak>h3{padding-right:32px}
@@ -102,3 +113,7 @@ html[data-theme] .sidebar-foot,html[data-theme] .sidebar-foot *{color:var(--mute
 /* El botón de Nimbo vive al pie del menú: flotando tapaba los interruptores */
 #assistant-open{position:fixed;right:18px;bottom:18px;z-index:50}
 @media(min-height:720px) and (min-width:900px){html[data-theme] #assistant-open{position:fixed;left:12px;right:auto;bottom:90px;width:191px}}
+
+/* Con la ventana angosta los filtros bajan de línea en vez de salirse */
+html[data-theme] .tweak-toolbar{flex-wrap:wrap}
+html[data-theme] .tweak-toolbar input{flex:1 1 180px}
