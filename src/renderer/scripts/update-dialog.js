@@ -10,7 +10,7 @@ function showUpdate({current,version,notes}){
   const logo=make('img');logo.src='assets/vortex-icon-v2.png';logo.alt='';
   const title=make('h2','','NimboTweaks '+version+' está listo');title.id='update-title';
   const versions=make('p','update-versions');
-  versions.textContent='Ahora tienes la versión '+current+'.';
+  versions.append(make('span','',current),make('span','','→'),make('strong','',version));
   head.append(logo,title,versions);
 
   // Las notas vienen de GitHub: se copian solo como texto, nunca como HTML.

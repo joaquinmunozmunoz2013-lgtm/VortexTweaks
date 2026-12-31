@@ -8,16 +8,16 @@
 </head>
 <body class="bubble">
 <div id="bubble">
-  <button type="button" id="open" aria-label="Abrir Nimbo"><img src="assets/vortex-icon-v2.png" alt=""><span id="badge" hidden></span></button>
+  <button type="button" id="open" aria-label="Abrir Nimbo"><span class="orb"><img src="assets/vortex-icon-v2.png" alt=""></span><span id="badge" hidden></span></button>
 </div>
 
 <div id="panel">
   <header>
-    <img src="assets/vortex-icon-v2.png" alt="">
+    <span class="orb small"><img src="assets/vortex-icon-v2.png" alt=""></span>
     <div class="title"><h1>Nimbo</h1><p id="state">Listo para ayudarte</p></div>
-    <button type="button" id="voice" aria-pressed="false" aria-label="Leer respuestas en voz alta" title="Leer respuestas en voz alta"><svg class="ni on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM16.5 9.5a4 4 0 0 1 0 5M19 7a7.5 7.5 0 0 1 0 10"/></svg><svg class="ni off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4"/></svg></button>
-    <button type="button" id="collapse" aria-label="Volver a burbuja" title="Volver a burbuja"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17h12"/></svg></button>
-    <button type="button" id="close" aria-label="Cerrar Nimbo" title="Cerrar Nimbo"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button type="button" id="voice" aria-pressed="false">Voz no</button>
+    <button type="button" id="collapse" aria-label="Volver a burbuja">–</button>
+    <button type="button" id="close" aria-label="Cerrar Nimbo">✕</button>
   </header>
   <div class="meters" aria-label="Uso del equipo ahora">
     <div>CPU <b id="cpu">…</b><progress id="cpu-bar" max="100" value="0"></progress></div>
@@ -37,7 +37,7 @@
     </div>
     <form id="ask">
       <input name="question" maxlength="200" placeholder="Pregúntame algo…" aria-label="Tu pregunta" required autocomplete="off">
-      <button type="submit" class="send" aria-label="Enviar"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      <button type="submit" class="send" aria-label="Enviar">➤</button>
     </form>
   </section>
 

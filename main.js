@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,dialog,Tray,Menu,nativeImage,nativeTheme}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,Tray,Menu,nativeImage}=require('electron');
 const path=require('path'),fs=require('fs'),crypto=require('crypto');
 const {execFile}=require('child_process');
 const sys=require('./src/main/systemInfo'),cleaner=require('./src/main/cleaner'),memory=require('./src/main/memory'),net=require('./src/main/network'),logger=require('./src/main/logger');
@@ -535,7 +535,7 @@ app.whenReady().then(()=>{
     if(e.sender!==win.webContents&&!fromAssistant) throw new Error('Origen no permitido');
     return fn(arg);
   });
-  win=new BrowserWindow({width:1100,height:720,minWidth:760,backgroundColor:nativeTheme.shouldUseDarkColors?'#141b29':'#eff4fb',autoHideMenuBar:true,icon:path.join(__dirname,'src/renderer/assets/vortex-icon-v2.png'),
+  win=new BrowserWindow({width:1100,height:720,minWidth:760,backgroundColor:'#0a0a14',autoHideMenuBar:true,icon:path.join(__dirname,'src/renderer/assets/vortex-icon-v2.png'),
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   win.webContents.on('will-navigate',e=>e.preventDefault());
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));

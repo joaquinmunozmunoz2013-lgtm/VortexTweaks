@@ -1,0 +1,20 @@
+/* Indicador visible de ajuste activo, junto al título de la tarjeta.
+   La clase .is-on la pone syncProfiles() en app.js. */
+html[data-theme] .grid .tweak.is-on .tweak-title h3::after {
+  content: "Activo";
+  display: inline-block;
+  margin-left: 9px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  vertical-align: middle;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .3px;
+  color: #071523;
+  background: var(--ink-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .tweak,
+  html[data-theme] .card { transition: none; }
+}

@@ -50,7 +50,7 @@ $('ask').onsubmit=event=>{
 };
 for(const chip of document.querySelectorAll('#quick button'))chip.onclick=()=>ask(chip.textContent);
 
-function showVoice(){$('voice').setAttribute('aria-pressed',String(voice));}
+function showVoice(){$('voice').textContent=voice?'Voz sí':'Voz no';$('voice').setAttribute('aria-pressed',String(voice));}
 $('voice').onclick=()=>{voice=!voice;localStorage.setItem('voice',voice?'1':'0');if(!voice)speechSynthesis.cancel();showVoice();};
 
 async function live(){
@@ -71,7 +71,7 @@ $('apply').onclick=async()=>{
 function showFps(list){
   $('fps-list').replaceChildren(...list.map(f=>{
     const li=document.createElement('li'),change=Math.round((f.after-f.before)/f.before*100);
-    li.append(element('strong',f.game),element('span','De '+f.before+' a '+f.after+' FPS '),
+    li.append(element('strong',f.game),element('span',f.before+' → '+f.after+' FPS '),
       element('span','('+(change>0?'+':'')+change+' %)',change>0?'up':change<0?'down':''),element('span',' · '+f.date,'muted'));
     return li;
   }));

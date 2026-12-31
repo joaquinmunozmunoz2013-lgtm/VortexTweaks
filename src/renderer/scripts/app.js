@@ -1,13 +1,4 @@
 const $=id=>document.getElementById(id);
-// Iconos de línea de avisos, favoritos y botones de cerrar; los del menú están en shell.js.
-const UI_ICONS={
-  check:'M5 12.5l4.5 4.5L19 7.5',
-  alert:'M12 4L2.5 20h19zM12 10v4.5M12 17.3h.01',
-  info:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v5M12 8h.01',
-  close:'M6 6l12 12M18 6L6 18',
-  star:'M12 4l2.4 5.1 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.8l5.6-.7z'
-};
-const uiIcon=name=>'<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+UI_ICONS[name]+'"/></svg>';
 let windowVisible=true;
 const visibleUi=()=>windowVisible&&!document.hidden;
 let currentProfile=null;
@@ -18,12 +9,13 @@ function setAccountProfile(user){
   currentProfile={username:user.username,createdAt:user.createdAt,isOwner:user.isOwner===true};
   localStorage.setItem('vortex-profile',JSON.stringify(currentProfile));
   $('owner-name').textContent=currentProfile.isOwner?user.username:'joaquin';
-  $('home-account-name').textContent=user.username;
+  if($('welcome-name'))$('welcome-name').textContent=', '+user.username;
+  if($('home-account-name'))$('home-account-name').textContent=user.username;
 }
 function renderProfileStats(){
   if(!profileStats||viewingCreator) return;
   const {score,components}=profileStats;
-  $('profile-score').textContent=score+' de 100';
+  $('profile-score').textContent=score+'%';
   $('profile-score-bar').value=score;
   $('profile-hardware').replaceChildren(...[
     ['Procesador',components.cpu],
@@ -46,11 +38,12 @@ function ensureProfileUi(){
   overlay.className='profile-overlay';
   overlay.hidden=true;
   overlay.innerHTML=`<form class="profile-modal vortex-profile">
+    <div class="profile-cover"><span>NIMBOTWEAKS</span><button type="button" id="profile-cancel" aria-label="Cerrar perfil">×</button></div>
     <div class="profile-content">
-      <div class="profile-banner"><img src="assets/vortex-icon-v2.png" alt=""><div><h2 id="profile-title">Mi perfil</h2><p><span id="profile-role">Perfil local</span> · <span id="profile-since"></span></p></div><button type="button" id="profile-cancel" class="icon-button" aria-label="Cerrar perfil">${uiIcon('close')}</button></div>
+      <div class="profile-banner"><img src="assets/vortex-icon-v2.png" alt=""><div><small id="profile-role">PERFIL LOCAL</small><h2 id="profile-title">Mi perfil</h2><p id="profile-since"></p></div></div>
       <div id="profile-device">
-        <div class="profile-score-panel"><div class="profile-score-header"><span>Puntuación orientativa</span><strong id="profile-score">—</strong></div><progress id="profile-score-bar" max="100" value="0"></progress><small>Según el uso de CPU, RAM y espacio libre.</small></div>
-        <h3>Mi equipo</h3>
+        <div class="profile-score-panel"><div class="profile-score-header"><span>Estado de optimización<small>Indicador orientativo</small></span><strong id="profile-score">—</strong></div><progress id="profile-score-bar" max="100" value="0"></progress><small>Según el uso de CPU, RAM y espacio libre.</small></div>
+        <div class="profile-section-title"><h3>Mi equipo</h3><span>HARDWARE</span></div>
         <div id="profile-hardware" class="profile-hardware"></div>
       </div>
       <details id="profile-edit"><summary>Editar nombre de usuario</summary><label id="profile-name-label" for="profile-name">Nombre de usuario</label><input id="profile-name" maxlength="30" autocomplete="username"><div class="profile-error" id="profile-error" role="alert"></div><button class="primary" type="submit" id="profile-save">Guardar perfil</button></details>
@@ -61,7 +54,7 @@ function ensureProfileUi(){
     if(!currentProfile||document.body.classList.contains('streamer-mode'))return;
     viewingCreator=creator&&!currentProfile.isOwner;
     $('profile-title').textContent=viewingCreator?'joaquin':currentProfile.username;
-    $('profile-role').textContent=creator||currentProfile.isOwner?'Creador de NimboTweaks':'Perfil local';
+    $('profile-role').textContent=creator||currentProfile.isOwner?'CREADOR DE NIMBOTWEAKS':'PERFIL LOCAL';
     $('profile-since').textContent=viewingCreator?'Perfil del creador':currentProfile.createdAt?'Miembro desde '+new Date(currentProfile.createdAt).toLocaleDateString('es'):'Cuenta local';
     $('profile-name').value=currentProfile.username;
     $('profile-edit').hidden=viewingCreator;
@@ -73,7 +66,6 @@ function ensureProfileUi(){
   }
   openAccountProfile=()=>open();
   $('owner-profile').onclick=()=>open(true);
-  $('home-account-open').onclick=()=>open();
   $('profile-cancel').onclick=()=>{overlay.hidden=true;};
   overlay.querySelector('form').onsubmit=async event=>{
     event.preventDefault();
@@ -96,7 +88,7 @@ function toast(message,title='NimboTweaks',kind='info'){
   notice.className='notification-card '+kind;
   const icon=document.createElement('span');
   icon.className='notification-icon';
-  icon.innerHTML=uiIcon(kind==='success'?'check':kind==='warning'?'alert':'info');
+  icon.textContent=kind==='success'?'✓':kind==='warning'?'!':'i';
   const content=document.createElement('div');
   const heading=document.createElement('strong');
   heading.textContent=title;
@@ -106,15 +98,13 @@ function toast(message,title='NimboTweaks',kind='info'){
   const close=document.createElement('button');
   close.type='button';
   close.setAttribute('aria-label','Cerrar aviso');
-  close.className='icon-button';
-  close.innerHTML=uiIcon('close');
+  close.textContent='×';
   close.onclick=()=>notice.remove();
   notice.append(icon,content,close);
   stack.prepend(notice);
   while(stack.children.length>4)stack.lastElementChild.remove();
   setTimeout(()=>notice.remove(),6500);
 }
-const stateRow=(ok,text)=>{const li=row(text);li.className=ok?'is-ok':'is-fail';return li;};
 const row=(text,button)=>{const li=document.createElement('li'),span=document.createElement('span');span.textContent=text;li.append(span);if(button)li.append(button);return li;};
 const meta={
   'Activar modo gaming':['gaming','◈','Activa el Modo de juego y selecciona el plan de alto rendimiento.'],
@@ -237,23 +227,6 @@ Object.assign(profileDescriptions,{
   "Perfil Red": "Consulta local, ocultación automática y diez intentos en la prueba TCP manual.",
   "Perfil Limpieza selectiva": "Protege registros, instaladores y comprimidos para futuras limpiezas. Activar este perfil solo configura exclusiones."
 });
-const restartTweaks=new Set();
-const RESTART_RE=/reinici|volver a iniciar sesión/i;
-function restartPending(){try{const saved=JSON.parse(localStorage.getItem('vortex-restart-pending')||'[]');return new Set(Array.isArray(saved)?saved.filter(n=>typeof n==='string'):[]);}catch{return new Set();}}
-function setRestartPending(set){localStorage.setItem('vortex-restart-pending',JSON.stringify([...set]));renderRestartReminder();}
-function renderRestartReminder(){
-  const pending=[...restartPending()];
-  let card=$('restart-reminder');
-  if(!pending.length){if(card)card.hidden=true;return;}
-  if(!card){
-    card=document.createElement('div');card.id='restart-reminder';card.className='card warning restart-reminder';
-    card.innerHTML='<h3>Ajustes pendientes de reiniciar sesión</h3><p class="muted"></p><div class="actions"><button type="button" class="ack-restart">Ya reinicié sesión</button></div>';
-    card.querySelector('.ack-restart').onclick=()=>setRestartPending(new Set());
-    $('home')?.prepend(card);
-  }
-  card.hidden=false;
-  card.querySelector('p').textContent=pending.length+' ajuste'+(pending.length>1?'s necesitan':' necesita')+' que reinicies sesión para notarse: '+pending.join(', ')+'.';
-}
 function impactBadge(assessment){
   const badge=document.createElement('span');
   badge.className='impact impact-'+assessment.level;
@@ -263,24 +236,20 @@ function impactBadge(assessment){
   badge.setAttribute('aria-label',badge.textContent+'. '+assessment.reason);
   return badge;
 }
-function card(name,description,profile,assessment={level:'medio',reason:'Revisa los posibles efectos del cambio.'}){
+function card(name,description,icon,profile,assessment={level:'medio',reason:'Revisa los posibles efectos del cambio.'}){
   const el=document.createElement('article');
   el.className='card tweak';
   el.dataset.impact=assessment.level;
+  const badge=document.createElement('span');
+  badge.className='icon';
+  badge.textContent=icon;
   const heading=document.createElement('h3');
   heading.textContent=name;
-  const title=document.createElement('div');
-  title.className='tweak-title';
-  title.append(heading);
   const content=document.createElement('p');
   content.textContent=description;
   const detail=document.createElement('small');
   detail.className='tweak-detail';
-  detail.textContent=assessment.irreversible?'Acción irreversible · requiere confirmación':assessment.oneShot?'Acción puntual · se ejecuta una vez':profile?'Puedes combinarlo con otros perfiles':'';
-  const needsRestart=RESTART_RE.test(description+' '+assessment.reason);
-  // Que se pueda deshacer es lo normal: solo se anota lo que se sale de eso.
-  if(needsRestart&&!detail.textContent)detail.textContent='Requiere reiniciar sesión';
-  if(needsRestart&&!profile)restartTweaks.add(name);
+  detail.textContent=assessment.irreversible?'Acción irreversible · requiere confirmación':assessment.oneShot?'Acción puntual · se ejecuta una vez':profile?'Perfil combinable · puedes activar varios':'Cambio reversible desde Historial';
   const footer=document.createElement('div');
   footer.className='tweak-footer';
   const button=document.createElement('button');
@@ -303,7 +272,7 @@ function card(name,description,profile,assessment={level:'medio',reason:'Revisa 
     button.onclick=()=>execute(name,apply,button.getAttribute('aria-checked')!=='true');
   }
   footer.append(impactBadge(assessment),button);
-  el.append(title,content,detail,footer);
+  el.append(badge,heading,content,detail,footer);
   return el;
 }
 async function syncProfiles(){const {active}=await ut.profileState();if($('home-active-count'))$('home-active-count').textContent=new Set(active).size;const featured=featuredProfiles.filter(name=>active.includes(name));if($('optimize-active-count'))$('optimize-active-count').textContent=featured.length+' de '+featuredProfiles.length;if($('optimize-active-names'))$('optimize-active-names').textContent=featured.length?featured.map(name=>name.replace('Perfil ','')).join(' · '):'Todavía no hay perfiles iniciados';document.querySelectorAll('.power-switch').forEach(b=>{const on=active.includes(b.dataset.tweak);b.setAttribute('aria-checked',String(on));b.setAttribute('aria-label',b.dataset.tweak+': '+(on?'encendido':'apagado'));b.querySelector('.switch-label').textContent=on?'Encendido':'Apagado';const card=b.closest('.tweak');card.classList.toggle('is-on',on);const start=card.querySelector('.profile-start');if(start){start.textContent=on?'Ver ajustes':'Iniciar';start.setAttribute('aria-label',start.textContent+': '+b.dataset.tweak);}});}
@@ -318,12 +287,10 @@ function showProfileResults(card,results){
   details.open=failed>0;
 }
 async function execute(name,fn,requestedState){$('activity').dataset.started='1';$('activity').hidden=false;$('activity-title').textContent=name;$('out').replaceChildren();$('bar').value=0;$('cancel').disabled=false;document.querySelectorAll('.tweak button').forEach(b=>b.disabled=true);
-  let succeeded=false;
   try{
     const response=await fn();
     const results=response.results||[];
-    succeeded=results.length>0&&results.every(result=>result.ok);
-    $('out').replaceChildren(...results.map(r=>stateRow(r.ok,r.label+(r.note?': '+r.note:''))));
+    $('out').replaceChildren(...results.map(r=>row(`${r.ok?'✓':'✕'} ${r.label}${r.note?' — '+r.note:''}`)));
     const failed=results.filter(result=>!result.ok).length;
     const profileCard=[...$('profile-grid').children].find(card=>card.querySelector('.power-switch')?.dataset.tweak===name);
     if(profileCard&&requestedState===true){
@@ -339,14 +306,7 @@ async function execute(name,fn,requestedState){$('activity').dataset.started='1'
     $('bar').value=results.length?1:0;
   }
   catch(e){const profileCard=[...$('profile-grid').children].find(card=>card.querySelector('.power-switch')?.dataset.tweak===name);if(profileCard&&requestedState===true){const status=profileCard.querySelector('.profile-result');status.textContent='No se pudo confirmar la aplicación: '+e.message;status.classList.add('has-failures');}toast('No se pudo completar: '+e.message);$('out').append(row('Error: '+e.message));}
-  finally{
-    $('cancel').disabled=true;document.querySelectorAll('.tweak button').forEach(b=>b.disabled=b.dataset.unavailable==='true');syncProfiles().catch(e=>toast(e.message));
-    if(succeeded&&requestedState!==undefined&&restartTweaks.has(name)){
-      const pending=restartPending();
-      requestedState?pending.add(name):pending.delete(name);
-      setRestartPending(pending);
-    }
-  }
+  finally{$('cancel').disabled=true;document.querySelectorAll('.tweak button').forEach(b=>b.disabled=b.dataset.unavailable==='true');syncProfiles().catch(e=>toast(e.message));}
 }
 ut.onProfilesChanged?.(()=>syncProfiles().catch(e=>toast(e.message)));
 ut.onProgress(p=>{$('bar').value=p.total?p.done/p.total:0;});
@@ -414,7 +374,7 @@ ut.catalog().then(async catalog=>{
     Object.assign(meta,catalog.meta);
   $('app-version').textContent='v'+catalog.version;
   for(const name of new Set([...featuredProfiles.filter(name=>catalog.profiles.includes(name)),...catalog.profiles])){
-    const profile=card(name,profileDescriptions[name]||'',true,catalog.impacts?.[name]);
+    const profile=card(name,profileDescriptions[name]||'',profileIcon(name),true,catalog.impacts?.[name]);
     const actions=catalog.profileActions?.[name];
     const preview=document.createElement('details');
     preview.className='profile-actions';
@@ -477,12 +437,26 @@ ut.catalog().then(async catalog=>{
     profile.querySelector('.tweak-footer').prepend(start);
     $('profile-grid').append(profile);
   }
-  const categories=['gaming','performance','network','privacy','system','cleanup'];
+  const categories={gaming:'\uE7FC',performance:'\uE9D9',network:'\uE701',privacy:'\uE72E',system:'\uE770',cleanup:'\uE74D'};
   const isNew=name=>Object.hasOwn(newTweaks,name);
   for(const name of [...catalog.buttons].sort((a,b)=>Number(isNew(b))-Number(isNew(a)))){
-    const [category,,description]=meta[name];
-    const element=card(name,description,false,catalog.impacts?.[name]);
-    if(isNew(name))element.classList.add('new-tweak');
+    const [category,icon,description]=meta[name];
+    // Un ajuste nuevo sin icono propio usa el de su categoría.
+    const element=card(name,description,(isNew(name)&&icon)||categories[category],false,catalog.impacts?.[name]);
+    const iconElement=element.querySelector('.icon');
+    iconElement.setAttribute('aria-hidden','true');
+    const heading=element.querySelector('h3');
+    const title=document.createElement('div');
+    title.className='tweak-title';
+    heading.before(title);
+    title.append(iconElement,heading);
+    if(isNew(name)){
+      element.classList.add('new-tweak');
+      const label=document.createElement('span');
+      label.className='new-label';
+      label.textContent='Nuevo';
+      title.append(label);
+    }
     if(catalog.unavailable?.includes(name)){
       const button=element.querySelector('.power-switch');
       button.disabled=true;
@@ -492,10 +466,10 @@ ut.catalog().then(async catalog=>{
     }
     $(category+'-grid').append(element);
   }
-  for(const id of categories)createTweakToolbar(id);
+  for(const id of Object.keys(categories))createTweakToolbar(id);
   await syncProfiles();
 }).catch(error=>toast(error.message));
-const titles={home:'Inicio',gaming:'Juegos',appoptimizer:'Optimizador de apps',performance:'Rendimiento',mem:'Procesos',network:'Red',system:'Sistema',privacy:'Privacidad',startup:'Inicio de Windows',log:'Historial',cleanup:'Limpieza',check:'Panel profesional',uninstall:'Desinstalar aplicaciones',settings:'Configuración',plans:'Planes y ayuda'};
+const titles={appoptimizer:['OPTIMIZADOR','Optimiza tus apps'],home:['RESUMEN','Tu equipo, de un vistazo'],gaming:['GAMING','Ajustes para jugar'],performance:['RENDIMIENTO','Controla la energía'],system:['SISTEMA','Ajustes del sistema'],privacy:['PRIVACIDAD','Toma el control'],network:['RED','Conectividad y diagnóstico'],cleanup:['LIMPIEZA','Mantenimiento rápido'],startup:['INICIO','Programas de inicio'],mem:['PROCESOS','Uso de memoria'],log:['HISTORIAL','Actividad reciente']};
 const usage={cpu:[],ram:[]};
 let metricMode='cpu';
 let hourMode=false;
@@ -509,36 +483,41 @@ function drawUsage(){
   canvas.height=Math.round(h*scale);
   ctx.scale(scale,scale);
   const styles=getComputedStyle(canvas);
-  const color=styles.getPropertyValue(metricMode==='cpu'?'--blue':'--violet').trim();
-  const top=8,bottom=h-9,left=46,right=w-10;
+  const color=styles.getPropertyValue(metricMode==='cpu'?'--ink-accent':'--success').trim();
+  const top=14,bottom=h-15,left=46,right=w-10;
   const y=value=>bottom-(bottom-top)*Math.min(100,Math.max(0,value))/100;
-  ctx.font='12px "Segoe UI Variable Text","Segoe UI"';
+  ctx.font='12px Segoe UI';
   ctx.fillStyle=styles.getPropertyValue('--muted').trim();
   ctx.strokeStyle=styles.getPropertyValue('--line').trim();
-  for(const percent of [0,50,100]){
+  ctx.setLineDash([4,5]);
+  for(const percent of [0,25,50,75,100]){
     ctx.fillText(percent+'%',0,y(percent)+4);
     ctx.beginPath();
     ctx.moveTo(left,y(percent));
     ctx.lineTo(right,y(percent));
     ctx.stroke();
   }
+  ctx.setLineDash([]);
   const span=hourMode?59:29;
   const first=right-(values.length-1)*(right-left)/span;
   const current=values.at(-1);
   ctx.beginPath();
   values.forEach((value,i)=>ctx.lineTo(first+i*(right-left)/span,y(value)));
   ctx.strokeStyle=color;
-  ctx.lineWidth=2;
+  ctx.lineWidth=2.5;
   ctx.lineJoin='round';
   ctx.stroke();
   ctx.lineTo(right,bottom);
   ctx.lineTo(first,bottom);
-  ctx.globalAlpha=.24;
-  ctx.fillStyle=color;
+  const area=ctx.createLinearGradient(0,top,0,bottom);
+  area.addColorStop(0,color);
+  area.addColorStop(1,'transparent');
+  ctx.globalAlpha=.28;
+  ctx.fillStyle=area;
   ctx.fill();
   ctx.globalAlpha=1;
   ctx.beginPath();
-  ctx.arc(right,y(current),3,0,2*Math.PI);
+  ctx.arc(right,y(current),4,0,2*Math.PI);
   ctx.fillStyle=color;
   ctx.fill();
   $('metric-now').textContent=current+'%';
@@ -558,7 +537,8 @@ async function stats(){
   profileStats=s;
   if(!visibleUi())return;
   if(!$('profile-overlay').hidden)renderProfileStats();
-  $('score').textContent=s.score;
+  $('score').textContent=s.score+'%';
+  $('ring').style.setProperty('--p',s.score);
   $('state').textContent=s.score>80?'Tu equipo va bien':s.score>50?'Hay margen de mejora':'El equipo está exigido';
   $('cpu').textContent=s.cpu+' %';
   $('ram').textContent=s.ram+' %';
@@ -608,10 +588,8 @@ $('network-show').onclick=async()=>{
   }
 };
 let historyRows=[];
-// shortcut: busca palabras de fallo en el texto libre del historial; un resultado futuro que diga "sin errores" se marcaria mal, sube si pasa.
-const HIST_FAIL_RE=/fall[oó]|error|no se pud(o|ieron)/i;
-async function history(){const h=await ut.history();historyRows=h;let search=$('history-search');if(!search){search=document.createElement('input');search.id='history-search';search.type='search';search.placeholder='Buscar en el historial…';search.setAttribute('aria-label','Buscar en el historial');const tools=document.createElement('div');tools.className='list-tools';tools.append(search);$('hist').before(tools);search.oninput=()=>renderHistory(search.value,$('history-errors-only').checked);const errOnly=document.createElement('label');errOnly.innerHTML='<input type="checkbox" id="history-errors-only"> Solo errores';search.after(errOnly);$('history-errors-only').onchange=()=>renderHistory(search.value,$('history-errors-only').checked);}renderHistory(search.value,$('history-errors-only').checked);}
-function renderHistory(query='',errOnly=false){const q=query.toLocaleLowerCase();const rows=historyRows.filter(x=>`${x.action} ${x.result}`.toLocaleLowerCase().includes(q)).filter(x=>!errOnly||HIST_FAIL_RE.test(x.result));$('hist').replaceChildren(...(rows.length?rows.map(x=>{const li=stateRow(!HIST_FAIL_RE.test(x.result),x.action);const date=document.createElement('time');date.dateTime=x.date;date.textContent=new Date(x.date).toLocaleString('es',{dateStyle:'short',timeStyle:'short'});const result=document.createElement('span');result.className='hist-result';result.textContent=x.result;li.prepend(date);li.append(result);return li;}):[row(q||errOnly?'No hay coincidencias.':'Aún no hay acciones registradas.')]));}
+async function history(){const h=await ut.history();historyRows=h;let search=$('history-search');if(!search){search=document.createElement('input');search.id='history-search';search.type='search';search.placeholder='Buscar en el historial…';search.setAttribute('aria-label','Buscar en el historial');search.style.cssText='width:100%;margin:0 0 12px;background:#0b1421;border:1px solid #344969;border-radius:9px;color:#edf3fc;padding:10px 13px;font:inherit';$('hist').before(search);search.oninput=()=>renderHistory(search.value);}renderHistory(search.value);}
+function renderHistory(query=''){const q=query.toLocaleLowerCase();const rows=historyRows.filter(x=>`${x.action} ${x.result}`.toLocaleLowerCase().includes(q));$('hist').replaceChildren(...(rows.length?rows.map(x=>row(`${new Date(x.date).toLocaleString('es')}: ${x.action}. ${x.result}`)):[row(q?'No hay coincidencias.':'Aún no hay acciones registradas.')]));}
 async function startupItems(){const items=await ut.startupList();$('startup-list').replaceChildren(...(items.length?items.map(item=>{const b=document.createElement('button');b.textContent=item.enabled?'Desactivar':'Activar';b.onclick=async()=>{b.disabled=true;try{const result=await ut.startupToggle(item.name);toast(`${result.name}: ${result.enabled?'activado':'desactivado'} para el próximo inicio de sesión.`);await startupItems();}catch(e){toast(e.message);b.disabled=false;}};return row(item.name+' · '+(item.enabled?'Activo':'Desactivado'),b);}):[row('No se encontraron aplicaciones en el inicio de tu usuario.')]));}
 async function checkPc(){const s=await ut.stats();const advice=[];if(s.cpu>80)advice.push('CPU alta: cierra programas que no uses antes de jugar.');if(s.ram>85)advice.push('Memoria alta: revisa Procesos o libera RAM.');if(s.freeGB<20)advice.push('Poco espacio libre: revisa Limpieza.');if(!advice.length)advice.push('No se encontraron señales básicas de saturación.');$('check-list').replaceChildren(row(`CPU: ${s.cpu}%`),row(`Memoria: ${s.ram}%`),row(`Disco libre: ${s.freeGB} GB`),row(`Tiempo encendido: ${s.uptimeH} h`),row(s.score>70?'Estado general: correcto':'Estado general: revisar'),...advice.map(x=>row('Recomendación: '+x)));}
 function formatAppSize(sizeKB) {
@@ -623,7 +601,10 @@ function formatAppSize(sizeKB) {
 }
 async function installedApps(){const apps=await ut.installedApps();const list=$("apps-list");list.classList.add("app-card-list");list.replaceChildren(...(apps.length?apps.map(a=>{const item=document.createElement("li");item.className="installed-app-card";item.dataset.name=a.name;item.dataset.size=Number(a.sizeKB)||0;const logo=document.createElement("div");logo.className="app-logo";const image=document.createElement("img");image.src=a.icon||"assets/app-logos/default.svg";image.onerror=()=>{image.onerror=null;image.src="assets/app-logos/default.svg";};image.alt="Logo de "+a.name;logo.append(image);const info=document.createElement("div");info.className="app-meta";const title=document.createElement("strong");title.textContent=a.name;const detail=document.createElement("span");detail.textContent=`${a.publisher||"Editor desconocido"}${a.version?" · v"+a.version:""}`;const size=document.createElement("span");size.className="app-size";size.textContent=formatAppSize(a.sizeKB);size.title="Tamaño estimado registrado por Windows";info.append(title,detail,size);const b=document.createElement("button");b.className="danger-button";b.textContent="Desinstalar";b.onclick=async()=>{b.disabled=true;try{toast((await ut.uninstallApp(a)).message);setTimeout(()=>installedApps().catch(e=>toast(e.message)),1000);}catch(e){toast(e.message);}finally{b.disabled=false;}};item.append(logo,info,b);return item;}):[row("No se encontraron aplicaciones registradas.")]));filterInstalledApps();}async function appOptimizer(){const grid=$('appoptimizer-grid');if(grid.children.length)return;const names=await ut.appCatalog();for(const name of names){const card=document.createElement('article');card.className='card tweak';const h=document.createElement('h3');h.textContent=name;const p=document.createElement('p');p.textContent='Cambia temporalmente la prioridad mientras está abierta y permite restaurarla.';const actions=document.createElement('div');actions.className='actions';const b=document.createElement('button');b.textContent='Optimizar';b.onclick=async()=>{b.disabled=true;try{toast((await ut.optimizeApp(name)).message);}catch(e){toast(e.message);}finally{b.disabled=false;}};const restore=document.createElement('button');restore.textContent='Restaurar';restore.onclick=async()=>{restore.disabled=true;try{toast((await ut.restoreAppPriority(name)).message);}catch(e){toast(e.message);}finally{restore.disabled=false;}};actions.append(b,restore);card.dataset.impact='medio';card.append(h,p,impactBadge({level:'medio',reason:'Aumentar temporalmente la prioridad puede reducir recursos disponibles para otras aplicaciones.'}),actions);grid.append(card);}}
 const loaders={home:stats,network:network,startup:startupItems,mem:processes,log:history,check:checkPc,uninstall:installedApps,appoptimizer:async()=>{await appOptimizer();if(!$('detect-apps')){const b=document.createElement('button');b.id='detect-apps';b.className='primary';b.textContent='Detectar apps abiertas';b.onclick=async()=>{b.disabled=true;try{const found=await ut.detectApps();toast(found.length?'Abiertas: '+found.join(', '):'No se detectaron apps compatibles abiertas.');}catch(e){toast(e.message);}finally{b.disabled=false;}};$('appoptimizer').querySelector('.intro').after(b);}}};
-const groups={performance:[['performance','Rendimiento'],['mem','Procesos'],['appoptimizer','Optimizador de apps']],network:[['network','Red y Wi-Fi'],['cleanup','Almacenamiento y limpieza']],system:[['system','Windows'],['privacy','Privacidad'],['startup','Inicio de Windows'],['log','Historial']],gaming:[['gaming','Modo juego'],['appoptimizer','Optimizador de apps']],tools:[['check','Chequeo de PC'],['uninstall','Desinstalar aplicaciones']]};
+const groups={performance:[['performance','Rendimiento'],['mem','Procesos']],network:[['network','Red y Wi-Fi'],['cleanup','Almacenamiento y limpieza']],system:[['system','Windows'],['privacy','Privacidad'],['startup','Inicio de Windows'],['log','Historial']],gaming:[['gaming','Modo juego'],['appoptimizer','Optimizador de apps']],tools:[['check','Chequeo de PC'],['uninstall','Desinstalar aplicaciones']]};
+titles.check=['DIAGNÓSTICO','Panel profesional'];titles.uninstall=['APLICACIONES','Desinstalar aplicaciones'];
+titles.plans=['NIMBOTWEAKS','Planes y ayuda'];
+titles.settings=['NIMBOTWEAKS','Configuración'];
 function openPlanSection(group,section){
   document.querySelector('.sidebar [data-v="optimize"]').click();
   showGroup(group);
@@ -636,7 +617,7 @@ function showSection(id){
   document.querySelector('main').scrollTop=0;
   document.querySelector('main').classList.toggle('is-home',id==='home');
   $('activity').hidden=id==='plans'||!$('activity').dataset.started;
-  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);$('page-title').textContent=titles[id];document.querySelectorAll('#category-sub button').forEach(b=>b.classList.toggle('on',b.dataset.section===id));if(loaders[id])loaders[id]().catch(e=>toast(e.message));}
+  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);$('breadcrumb').textContent=titles[id][0];$('page-title').textContent=titles[id][1];document.querySelectorAll('#category-sub button').forEach(b=>b.classList.toggle('on',b.dataset.section===id));if(loaders[id])loaders[id]().catch(e=>toast(e.message));}
 function showGroup(group){document.querySelectorAll('.category-main button').forEach(b=>b.classList.toggle('on',b.dataset.group===group));$('category-sub').replaceChildren(...groups[group].map(([id,label])=>{const b=document.createElement('button');b.type='button';b.dataset.section=id;b.textContent=label;b.onclick=()=>showSection(id);return b;}));showSection(groups[group][0][0]);}
 document.querySelectorAll('.category-main button').forEach(b=>b.onclick=()=>showGroup(b.dataset.group));
 document.querySelectorAll('.sidebar nav button[data-v]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.sidebar nav button').forEach(x=>x.classList.toggle('on',x===b));const id=b.dataset.v;const optimize=id==='optimize';$('category-tabs').hidden=!optimize;if(optimize)showGroup('performance');else showSection(id);});
@@ -645,7 +626,7 @@ $('release-ram').onclick=async()=>{const b=$('release-ram');b.disabled=true;try{
 function ensureAutomaticRam(){
   const controls=document.createElement('div');
   controls.className='ram-auto-controls';
-  controls.innerHTML='<span>Automática</span><button type="button" id="ram-auto-toggle" role="switch" aria-checked="false" aria-label="RAM automática" title="RAM automática"><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span></button><select id="ram-auto-interval" aria-label="Intervalo de liberación automática"><option value="1">1 min</option><option value="2" selected>2 min</option></select><select id="ram-auto-threshold" aria-label="Modo de liberación automática"><option value="0">Por tiempo</option><option value="50">Al llegar al 50 %</option><option value="60">Al llegar al 60 %</option><option value="70">Al llegar al 70 %</option><option value="80">Al llegar al 80 %</option><option value="90">Al llegar al 90 %</option></select><span id="ram-auto-status" role="status">Desactivada</span>';
+  controls.innerHTML='<button type="button" id="ram-auto-toggle" role="switch" aria-checked="false" aria-label="RAM automática" title="RAM automática"><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span></button><select id="ram-auto-interval" aria-label="Intervalo de liberación automática"><option value="1">1 min</option><option value="2" selected>2 min</option></select><select id="ram-auto-threshold" aria-label="Modo de liberación automática"><option value="0">Por tiempo</option><option value="50">Al llegar al 50 %</option><option value="60">Al llegar al 60 %</option><option value="70">Al llegar al 70 %</option><option value="80">Al llegar al 80 %</option><option value="90">Al llegar al 90 %</option></select><span id="ram-auto-status" role="status">Desactivada</span>';
   $('release-ram').after(controls);
   const toggle=$('ram-auto-toggle');
   const interval=$('ram-auto-interval');
@@ -688,13 +669,27 @@ $('startup-reload').onclick=()=>startupItems().catch(e=>toast(e.message));
 $('export').onclick=async()=>{try{toast((await ut.export()).message);}catch(e){toast(e.message);}};
 $('cancel').onclick=()=>ut.cancel();$('undo').onclick=()=>execute('Deshacer último cambio',ut.undo);$('restore').onclick=()=>execute('Restaurar ajustes guardados',ut.restore);
 const anim=$('anim');try{const saved=localStorage.getItem('anim');anim.checked=saved===null?!matchMedia('(prefers-reduced-motion: reduce)').matches:saved==='1';}catch{}function motion(){document.body.classList.toggle('no-motion',!anim.checked);}anim.onchange=()=>{try{localStorage.setItem('anim',anim.checked?'1':'0');}catch{}motion();};motion();
+document.addEventListener('click',event=>{
+  if(document.body.classList.contains('no-motion'))return;
+  const ripple=document.createElement('span');
+  ripple.className='click-ripple';
+  ripple.style.left=event.clientX+'px';
+  ripple.style.top=event.clientY+'px';
+  document.body.append(ripple);
+  ripple.addEventListener('animationend',()=>ripple.remove(),{once:true});
+  if(event.target.closest('.tweak')){const tweak=event.target.closest('.tweak');tweak.classList.remove('clicked');void tweak.offsetWidth;tweak.classList.add('clicked');tweak.addEventListener('animationend',()=>tweak.classList.remove('clicked'),{once:true});}
+});
+function profileIcon(name){
+  const icons={'Perfil Gaming':'◎','Perfil Streaming':'▣','Perfil Trabajo':'▤','Perfil Ahorro de energía':'◴','Perfil Máximo rendimiento':'⚡','Perfil Equilibrado':'◐','Perfil Privacidad':'◇','Perfil Limpieza segura':'✧','Perfil Notebook seguro':'▱'};
+  return icons[name]||'◇';
+}
 function createOptimizationDialog(){
   const dialog=document.createElement('dialog');
   dialog.id='home-optimize';
   dialog.className='optimization-dialog';
   dialog.setAttribute('aria-labelledby','optimization-title');
   dialog.setAttribute('aria-describedby','optimization-description');
-  dialog.innerHTML='<div class="optimization-panel"><header class="optimization-heading"><div><h2 id="optimization-title">Optimizar tu PC</h2><p id="optimization-description">Elige Gaming, Streaming o Notebook. Puedes desactivar cada perfil después.</p></div><button type="button" id="optimization-close" class="icon-button" aria-label="Cerrar optimización">'+uiIcon('close')+'</button></header><div class="optimization-summary"><div class="optimization-state"><div><strong id="optimize-active-count">0 de 3</strong><span> perfiles en uso</span></div><p id="optimize-active-names">Todavía no hay perfiles iniciados</p></div><div class="optimization-tools"><button type="button" id="optimization-history">Ver historial</button><button type="button" id="optimization-backup">Guardar copia de ajustes</button></div></div><div class="grid profile-home-grid" id="profile-grid"></div></div>';
+  dialog.innerHTML='<div class="optimization-panel"><header class="optimization-heading"><div><small>PERFILES NIMBOTWEAKS</small><h2 id="optimization-title">Optimizar tu PC</h2><p id="optimization-description">Elige Gaming, Streaming o Notebook. Puedes desactivar cada perfil después.</p></div><button type="button" id="optimization-close" aria-label="Cerrar optimización">×</button></header><div class="optimization-summary"><div class="optimization-state"><div><strong id="optimize-active-count">0 de 3</strong><span> perfiles en uso</span></div><p id="optimize-active-names">Todavía no hay perfiles iniciados</p></div><div class="optimization-tools"><button type="button" id="optimization-history">Ver historial</button><button type="button" id="optimization-backup">Guardar copia de ajustes</button></div></div><div class="grid profile-home-grid" id="profile-grid"></div></div>';
   document.querySelector('#home .dashboard-grid').after(dialog);
   $('optimization-close').onclick=()=>dialog.close();
   $('optimization-backup').onclick=async()=>{try{toast((await ut.backup()).message,'Backup');}catch(error){toast(error.message,'Backup','warning');}};
@@ -712,7 +707,7 @@ function openOptimization(){
   dialog.append($('toast'));
   syncProfiles().catch(error=>toast(error.message));
 }
-function ensureHomeTools(){const info=document.querySelector('#home .info');if(!info||document.querySelector('#global-search'))return;const actions=document.createElement('div');actions.className='actions';const search=document.createElement('input');search.id='global-search';search.type='search';search.placeholder='Buscar un ajuste (Ctrl+K)';search.setAttribute('aria-label','Buscar un ajuste');const recommend=document.createElement('button');recommend.id='recommend';recommend.textContent='Recomendaciones';actions.append(search,recommend);info.append(actions);  const results=document.createElement('div');
+function ensureHomeTools(){const info=document.querySelector('#home .info');if(!info||document.querySelector('#global-search'))return;const actions=document.createElement('div');actions.className='actions';const search=document.createElement('input');search.id='global-search';search.type='search';search.placeholder='Buscar cualquier tweak…';search.setAttribute('aria-label','Buscar cualquier tweak');const recommend=document.createElement('button');recommend.id='recommend';recommend.textContent='Recomendaciones';actions.append(search,recommend);info.append(actions);  const results=document.createElement('div');
   results.className='search-results';
   results.hidden=true;
   search.after(results);
@@ -757,8 +752,8 @@ function ensureHomeTools(){const info=document.querySelector('#home .info');if(!
   };
   recommend.onclick=async()=>{const s=await ut.stats();const advice=[];if(s.ram>80)advice.push('liberar RAM y revisar Procesos');if(s.cpu>75)advice.push('cerrar apps pesadas antes de jugar');if(s.freeGB<25)advice.push('limpiar temporales');if(!advice.length)advice.push('Perfil Equilibrado');toast('Para tu PC: '+advice.join(' · '));};createOptimizationDialog();}
 function favoriteNames(){try{const saved=JSON.parse(localStorage.getItem('vortex-favorites')||'[]');return new Set(Array.isArray(saved)?saved.filter(name=>typeof name==='string'):[]);}catch{return new Set();}}
-function addFavorites(){const selected=favoriteNames();document.querySelectorAll('.tweak').forEach(card=>{const name=card.querySelector('h3')?.textContent;if(!name)return;let button=card.querySelector('.favorite-toggle');if(!button){const footer=card.querySelector('.tweak-footer');if(!footer)return;button=document.createElement('button');button.className='favorite-toggle icon-button';button.innerHTML=uiIcon('star');button.type='button';button.onclick=()=>{const next=favoriteNames();next.has(name)?next.delete(name):next.add(name);localStorage.setItem('vortex-favorites',JSON.stringify([...next]));addFavorites();};(card.querySelector('.tweak-title')||footer).append(button);}const active=selected.has(name);button.title=active?'Quitar de favoritos':'Añadir a favoritos';button.setAttribute('aria-label',button.title+': '+name);button.setAttribute('aria-pressed',String(active));button.classList.toggle('is-favorite',active);});document.querySelectorAll('.tweak-toolbar').forEach(toolbar=>toolbar.nextElementSibling?.dispatchEvent(new Event('favorites-changed')));}
-function ensureSafeTools(){if(document.querySelector('#safe-tools'))return;const card=document.createElement('div');card.id='safe-tools';card.className='card info quick-tools';card.innerHTML='<h3>Herramientas rápidas</h3><p class="muted">Accesos seguros y reversibles para revisar tu equipo.</p>';const actions=document.createElement('div');actions.className='actions';[['taskmgr','Administrador de tareas'],['settings','Configuración de Windows'],['control','Panel de control'],['cleanmgr','Limpieza de disco']].forEach(([id,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{toast((await ut.openTool(id)).message);}catch(e){toast(e.message);}};actions.append(b);});const theme=document.createElement('button');theme.textContent='Cambiar tema';theme.onclick=()=>{document.querySelector('[data-v=settings]').click();$('settings-theme').focus();};const baseline=document.createElement('button');baseline.textContent='Guardar referencia';baseline.onclick=async()=>{localStorage.setItem('vortex-baseline',JSON.stringify(await ut.stats()));toast('Referencia guardada.');};const compare=document.createElement('button');compare.textContent='Comparar ahora';compare.onclick=async()=>{const old=JSON.parse(localStorage.getItem('vortex-baseline')||'null');if(!old){toast('Primero guarda una referencia.');return;}const now=await ut.stats();const boot=(now.bootSeconds&&old.bootSeconds)?` · Arranque ${old.bootSeconds}s → ${now.bootSeconds}s`:'';toast(`Cambio desde la referencia: CPU ${now.cpu-old.cpu} puntos · RAM ${now.ram-old.ram} puntos${boot}.`);};const exportFav=document.createElement('button');exportFav.textContent='Exportar favoritos';exportFav.onclick=()=>{const blob=new Blob([localStorage.getItem('vortex-favorites')||'[]'],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='NimboTweaks-favoritos.json';a.click();URL.revokeObjectURL(a.href);};const importFav=document.createElement('button');importFav.textContent='Importar favoritos';importFav.onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=()=>{const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data))throw new Error();localStorage.setItem('vortex-favorites',JSON.stringify(data.filter(x=>typeof x==='string')));addFavorites();toast('Favoritos importados.');}catch{toast('El archivo de favoritos no es válido.');}};reader.readAsText(file);};input.click();};const applyFav=document.createElement('button');applyFav.textContent='Aplicar favoritos';applyFav.onclick=async()=>{applyFav.disabled=true;try{await applyFavorites();}catch(e){toast(e.message);}finally{applyFav.disabled=false;}};actions.append(theme,baseline,compare,exportFav,importFav,applyFav);card.append(actions);document.querySelector("#home").append(card);}
+function addFavorites(){const selected=favoriteNames();document.querySelectorAll('.tweak').forEach(card=>{const name=card.querySelector('h3')?.textContent;if(!name)return;let button=card.querySelector('.favorite-toggle');if(!button){const footer=card.querySelector('.tweak-footer');if(!footer)return;button=document.createElement('button');button.className='favorite-toggle';button.type='button';button.onclick=()=>{const next=favoriteNames();next.has(name)?next.delete(name):next.add(name);localStorage.setItem('vortex-favorites',JSON.stringify([...next]));addFavorites();};footer.prepend(button);}const active=selected.has(name);button.textContent=active?'★':'☆';button.title=active?'Quitar de favoritos':'Añadir a favoritos';button.setAttribute('aria-label',button.title+': '+name);button.setAttribute('aria-pressed',String(active));button.classList.toggle('is-favorite',active);});document.querySelectorAll('.tweak-toolbar').forEach(toolbar=>toolbar.nextElementSibling?.dispatchEvent(new Event('favorites-changed')));}
+function ensureSafeTools(){if(document.querySelector('#safe-tools'))return;const card=document.createElement('div');card.id='safe-tools';card.className='card info quick-tools';card.innerHTML='<h3>Herramientas rápidas</h3><p class="muted">Accesos seguros y reversibles para revisar tu equipo.</p>';const actions=document.createElement('div');actions.className='actions';[['taskmgr','Administrador de tareas'],['settings','Configuración de Windows'],['control','Panel de control'],['cleanmgr','Limpieza de disco']].forEach(([id,label])=>{const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{toast((await ut.openTool(id)).message);}catch(e){toast(e.message);}};actions.append(b);});const theme=document.createElement('button');theme.textContent='Cambiar tema';theme.onclick=()=>{document.body.classList.toggle('contrast-theme');localStorage.setItem('vortex-contrast',document.body.classList.contains('contrast-theme')?'1':'0');};const baseline=document.createElement('button');baseline.textContent='Guardar referencia';baseline.onclick=async()=>{localStorage.setItem('vortex-baseline',JSON.stringify(await ut.stats()));toast('Referencia guardada.');};const compare=document.createElement('button');compare.textContent='Comparar ahora';compare.onclick=async()=>{const old=JSON.parse(localStorage.getItem('vortex-baseline')||'null');if(!old){toast('Primero guarda una referencia.');return;}const now=await ut.stats();toast(`Cambio desde la referencia: CPU ${now.cpu-old.cpu} puntos · RAM ${now.ram-old.ram} puntos.`);};const exportFav=document.createElement('button');exportFav.textContent='Exportar favoritos';exportFav.onclick=()=>{const blob=new Blob([localStorage.getItem('vortex-favorites')||'[]'],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='NimboTweaks-favoritos.json';a.click();URL.revokeObjectURL(a.href);};const importFav=document.createElement('button');importFav.textContent='Importar favoritos';importFav.onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=()=>{const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data))throw new Error();localStorage.setItem('vortex-favorites',JSON.stringify(data.filter(x=>typeof x==='string')));addFavorites();toast('Favoritos importados.');}catch{toast('El archivo de favoritos no es válido.');}};reader.readAsText(file);};input.click();};const applyFav=document.createElement('button');applyFav.textContent='Aplicar favoritos';applyFav.onclick=async()=>{applyFav.disabled=true;try{await applyFavorites();}catch(e){toast(e.message);}finally{applyFav.disabled=false;}};actions.append(theme,baseline,compare,exportFav,importFav,applyFav);card.append(actions);document.querySelector("#home").append(card);if(localStorage.getItem("vortex-contrast")==="1")document.body.classList.add('contrast-theme');}
 let lastHealthAlert=0;
 function healthAlerts(){
   if(!visibleUi()||!profileStats||localStorage.getItem('vortex-health-alerts')==='0'||Date.now()-lastHealthAlert<60000)return;
@@ -771,7 +766,7 @@ async function ensureAuthUi(){
   document.body.classList.add('auth-mode');
   const overlay=document.createElement('div');
   overlay.className='auth-overlay auth-page';
-  overlay.innerHTML='<form class="auth-card"><img src="assets/vortex-icon-v2.png" alt=""><h1>Crea tu cuenta de NimboTweaks</h1><p>Es una cuenta local: sirve para guardar tu perfil en este equipo.</p><label for="auth-user">Nombre de usuario</label><input id="auth-user" required maxlength="30" autocomplete="username" placeholder="Tu nombre de usuario"><label for="auth-email">Correo electrónico</label><input id="auth-email" required type="email" autocomplete="email" placeholder="correo@ejemplo.com"><label for="auth-password">Contraseña</label><input id="auth-password" type="password" minlength="8" autocomplete="new-password" required placeholder="Al menos 8 caracteres"><p class="auth-error" id="auth-error" role="alert"></p><button class="primary" type="submit" id="auth-submit">Crear cuenta y continuar</button><p class="auth-privacy">El perfil y la contraseña protegida se guardan en este equipo. Solo necesitas registrarte una vez.</p></form>';
+  overlay.innerHTML='<section class="auth-brand"><img src="assets/vortex-icon-v2.png" alt="NimboTweaks"><small>NIMBOTWEAKS</small><h1>Tu Windows,<br><em>bajo control.</em></h1><p>Configura tu cuenta local y accede a tus ajustes, perfiles y herramientas de optimización.</p></section><form class="auth-card"><small>PRIMER ACCESO</small><h2>Crear tu cuenta</h2><p>Completa tus datos para crear tu perfil de NimboTweaks.</p><label for="auth-user">Nombre de usuario</label><input id="auth-user" required maxlength="30" autocomplete="username" placeholder="Tu nombre de usuario"><label for="auth-email">Correo electrónico</label><input id="auth-email" required type="email" autocomplete="email" placeholder="correo@ejemplo.com"><label for="auth-password">Contraseña</label><input id="auth-password" type="password" minlength="8" autocomplete="new-password" required placeholder="Al menos 8 caracteres"><p class="auth-error" id="auth-error" role="alert"></p><button class="primary" type="submit" id="auth-submit">Crear cuenta y continuar</button><p class="auth-privacy">El perfil y la contraseña protegida se guardan en este equipo. Solo necesitas registrarte una vez.</p></form>';
   document.body.append(overlay);
   const form=overlay.querySelector('form');
   const submit=$('auth-submit');
@@ -805,7 +800,7 @@ async function ensureAuthUi(){
 function ensureNewTools(){
   const gaming=document.createElement('div');
   gaming.className='card info';
-  gaming.innerHTML='<h3>Modo gaming automático</h3><p>Detecta juegos compatibles y activa el Modo de juego y el plan de alto rendimiento mientras juegas. Disponible mientras NimboTweaks está abierto.</p><div class="actions"><button id="gaming-auto-button" role="switch" aria-checked="false">Activar</button><span id="gaming-auto-status">Desactivado</span></div>';
+  gaming.innerHTML='<small>GAMING</small><h3>Modo gaming automático</h3><p>Detecta juegos compatibles y activa el Modo de juego y el plan de alto rendimiento mientras juegas. Disponible mientras NimboTweaks está abierto.</p><div class="actions"><button id="gaming-auto-button" role="switch" aria-checked="false">Activar</button><span id="gaming-auto-status">Desactivado</span></div>';
   $('home-optimize').after(gaming);
   const button=$('gaming-auto-button');
   const render=state=>{
@@ -828,7 +823,7 @@ function ensureNewTools(){
   $('backup').after(backup);
   const storage=document.createElement('div');
   storage.className='card info';
-  storage.innerHTML='<h3>Analizador de almacenamiento</h3><p>Consulta el disco del sistema y los programas con mayor tamaño registrado.</p><button id="storage-scan">Analizar almacenamiento</button><p id="storage-summary"></p><progress id="storage-bar" max="100" value="0" hidden></progress><ul id="storage-apps"></ul>';
+  storage.innerHTML='<small>ALMACENAMIENTO</small><h3>Analizador de almacenamiento</h3><p>Consulta el disco del sistema y los programas con mayor tamaño registrado.</p><button id="storage-scan">Analizar almacenamiento</button><p id="storage-summary"></p><progress id="storage-bar" max="100" value="0" hidden></progress><ul id="storage-apps"></ul>';
   $('cleanup-grid').after(storage);
   $('storage-scan').onclick=async()=>{
     const scan=$('storage-scan');scan.disabled=true;
@@ -846,6 +841,7 @@ function ensureNewTools(){
 function ensureSettings(){
   const accents={copper:'#d5905f',blue:'#72a7ff',violet:'#b49aff',green:'#63d5aa',red:'#ff8d9a',windows:'#72a7ff'};
   const accent=$('settings-accent');
+  const background=$('settings-background');
   const animations=$('settings-motion');
   const streamer=$('settings-streamer');
   const alerts=$('settings-alerts');
@@ -853,6 +849,11 @@ function ensureSettings(){
   shortcut.type='button';
   shortcut.className='streamer-shortcut';
   document.querySelector('header').append(shortcut);
+  const backgroundShortcut=document.createElement('button');
+  backgroundShortcut.type='button';
+  backgroundShortcut.className='background-shortcut';
+  backgroundShortcut.textContent='Fondo de Inicio';
+  document.querySelector('header').append(backgroundShortcut);
   const applyStreamer=()=>{
     document.body.classList.toggle('streamer-mode',streamer.checked);
     shortcut.textContent=streamer.checked?'Streamer: activo':'Modo streamer';
@@ -865,9 +866,9 @@ function ensureSettings(){
       $('toast').textContent='';
     } else if(!$('home').hidden) stats().catch(()=>{});
   };
-  // Las versiones anteriores ponían el cobre a todo el mundo: quien seguía con él pasa una vez al color de Windows.
-  if(localStorage.getItem('nimbo-design')!=='4'){if(localStorage.getItem('vortex-accent')==='copper')localStorage.removeItem('vortex-accent');localStorage.setItem('nimbo-design','4');}
-  accent.value=Object.hasOwn(accents,localStorage.getItem('vortex-accent'))?localStorage.getItem('vortex-accent'):'windows';
+  // El rediseño estrena color una sola vez; después manda lo que elija la persona.
+  if(localStorage.getItem('nimbo-design')!=='3'){localStorage.setItem('vortex-accent','copper');localStorage.setItem('nimbo-design','3');}
+  accent.value=Object.hasOwn(accents,localStorage.getItem('vortex-accent'))?localStorage.getItem('vortex-accent'):'copper';
   const applyAccent=async()=>{
     let color=accents[accent.value];
     if(accent.value==='windows'){
@@ -876,10 +877,18 @@ function ensureSettings(){
     }
     document.documentElement.style.setProperty('--accent',color);
   };
+  background.checked=localStorage.getItem('vortex-background')!=='0';
   animations.checked=anim.checked;
   streamer.checked=localStorage.getItem('vortex-streamer')==='1';
   alerts.checked=localStorage.getItem('vortex-health-alerts')!=='0';
+  const applyBackground=()=>{
+    document.body.classList.toggle('no-background',!background.checked);
+    backgroundShortcut.setAttribute('aria-pressed',String(background.checked));
+    backgroundShortcut.title=background.checked?'Ocultar fondo de Inicio':'Mostrar fondo de Inicio';
+  };
   accent.onchange=()=>{localStorage.setItem('vortex-accent',accent.value);applyAccent();};
+  background.onchange=()=>{localStorage.setItem('vortex-background',background.checked?'1':'0');applyBackground();};
+  backgroundShortcut.onclick=()=>{background.checked=!background.checked;background.onchange();};
   animations.onchange=()=>{anim.checked=animations.checked;anim.onchange();};
   anim.addEventListener('change',()=>{animations.checked=anim.checked;});
   streamer.onchange=()=>{localStorage.setItem('vortex-streamer',streamer.checked?'1':'0');applyStreamer();};
@@ -891,13 +900,13 @@ function ensureSettings(){
     message.textContent='Contenido oculto mientras el modo streamer está activo.';
     $(id).querySelector('.intro').after(message);
   }
-  applyAccent();applyStreamer();
+  applyAccent();applyBackground();applyStreamer();
 }
 function ensureMaintenance(){
   const panel=document.createElement('div');
   panel.className='card info';
   panel.id='maintenance-panel';
-  panel.innerHTML='<h3>Copias y verificación</h3><p class="muted">Consulta las copias automáticas y comprueba los valores registrados por NimboTweaks en Windows.</p><div class="actions"><button id="backup-list">Ver copias guardadas</button><button id="verify-tweaks">Verificar ajustes activos</button></div><p id="maintenance-status" role="status"></p><ul id="maintenance-results"></ul>';
+  panel.innerHTML='<small>SEGURIDAD</small><h3>Copias y verificación</h3><p class="muted">Consulta las copias automáticas y comprueba los valores registrados por NimboTweaks en Windows.</p><div class="actions"><button id="backup-list">Ver copias guardadas</button><button id="verify-tweaks">Verificar ajustes activos</button></div><p id="maintenance-status" role="status"></p><ul id="maintenance-results"></ul>';
   $('home-optimize').after(panel);
   async function action(button,fn){
     button.disabled=true;
@@ -921,24 +930,34 @@ function ensureMaintenance(){
   ut.verifyTweaks().then(entries=>{
     const lost=entries.filter(entry=>!entry.verified).length;
     if(!lost)return;
-    const message=lost+(lost===1?' ajuste activo ya no coincide':' ajustes activos ya no coinciden')+' con Windows. Pulsa «Verificar ajustes activos» para ver cuáles.';
+    const message='⚠ '+lost+(lost===1?' ajuste activo ya no coincide':' ajustes activos ya no coinciden')+' con Windows. Pulsa «Verificar ajustes activos» para ver cuáles.';
     $('maintenance-status').textContent=message;
     toast(message);
   }).catch(()=>{});
   $('verify-tweaks').onclick=()=>action($('verify-tweaks'),async()=>{
     const entries=await ut.verifyTweaks();
     $('maintenance-status').textContent=entries.length?entries.filter(entry=>entry.verified).length+' de '+entries.length+' valores coinciden con Windows.':'No hay valores registrados que verificar.';
-    $('maintenance-results').replaceChildren(...entries.map(entry=>stateRow(entry.verified,entry.label+(entry.verified?': coincide':': revisar'))));
+    $('maintenance-results').replaceChildren(...entries.map(entry=>row((entry.verified?'✓ ':'⚠ ')+entry.label+(entry.verified?' · Coincide':' · Revisar'))));
   });
 }
 function ensureDashboard(){
   const home=$('home');
   const hero=home.querySelector('.hero');
   const header=document.querySelector('main > header');
-  const searchSlot=document.createElement('div');
-  searchSlot.id='home-search-slot';
-  searchSlot.append($('global-search'),document.querySelector('.search-results'));
-  header.querySelector('.page-heading').after(searchSlot);
+  const welcome=document.createElement('div');
+  welcome.className='home-welcome';
+  welcome.innerHTML='<h1>Bienvenido<span id="welcome-name"></span></h1><div id="home-search-slot"></div>';
+  header.prepend(welcome);
+  $('home-search-slot').append($('global-search'),document.querySelector('.search-results'));
+  const overview=document.createElement('div');
+  overview.className='home-overview';
+  hero.before(overview);
+  overview.append(hero);
+  const account=document.createElement('article');
+  account.className='card home-account';
+  account.innerHTML='<div class="home-account-identity"><img src="assets/vortex-icon-v2.png" alt=""><div><strong id="home-account-name">Mi perfil</strong><span>Cuenta local</span></div></div><div class="home-active-stat"><strong id="home-active-count">—</strong><span>Ajustes y perfiles activos</span></div><button type="button" id="home-account-open">Ver mi perfil</button>';
+  overview.append(account);
+  $('home-account-open').onclick=()=>openAccountProfile();
 
   const actions=hero.querySelector('.actions');
   const autoBackup=$('backup').nextElementSibling;
@@ -958,7 +977,7 @@ function ensureDashboard(){
   const ram=document.createElement('div');
   ram.className='ram-row';
   ram.append($('release-ram'),document.querySelector('.ram-auto-controls'));
-  hero.querySelector('.hero-status').after(ram);
+  actions.after(ram);
   const scanActions=document.createElement('div');
   scanActions.className='actions';
   scanActions.append($('scan'),$('clean'));
@@ -1006,9 +1025,6 @@ function ensureExtraTools(){
   const networkPanel=document.createElement('div');
   networkPanel.className='card info';
   networkPanel.innerHTML='<h3>Diagnóstico de red</h3><p class="muted">Wi-Fi, velocidad, pérdida de paquetes y DNS. Las pruebas de internet usan Cloudflare.</p><div class="actions" id="network-diagnosis-actions"></div><ul id="network-diagnosis-results" aria-live="polite"></ul>';
-  const copyResults=document.createElement('button');copyResults.textContent='Copiar resultados';
-  copyResults.onclick=async()=>{const text=[...$('network-diagnosis-results').children].map(li=>li.textContent).join('\n');if(!text)return toast('No hay resultados para copiar.');try{await navigator.clipboard.writeText(text);toast('Resultados copiados.');}catch{toast('No se pudo copiar al portapapeles.');}};
-  networkPanel.append(copyResults);
   $('network').append(networkPanel);
   for(const [kind,label] of [['latency','Medir estabilidad TCP'],['dns','Comprobar DNS'],['dnscompare','Comparar servidores DNS'],['adapters','Velocidad de adaptadores'],['traffic','Tráfico y errores de red'],['connections','Conexiones TCP por estado'],['apps','Apps que usan la red'],['details','Datos de mi conexión'],['wifi','Señal Wi-Fi'],['loss','Pérdida de paquetes'],['live','Uso de red ahora'],['speed','Test de velocidad (usa 30 MB)'],['publicip','Ver mi IP pública'],['services','Ping a juegos y servicios'],['route','Ruta hasta internet'],['channels','Canales Wi-Fi cercanos'],['saved','Redes Wi-Fi guardadas'],['neighbors','Equipos en mi red'],['ports','Puertos abiertos'],['hosts','Archivo hosts']]){
     const button=document.createElement('button');button.textContent=label;
@@ -1074,7 +1090,7 @@ function ensureExtraTools(){
   recycle.onclick=async()=>{recycle.disabled=true;try{toast((await ut.emptyRecycleBin()).message,'Papelera');}catch(error){toast(error.message,'Papelera','warning');}finally{recycle.disabled=false;}};
   $('large-file-scan').after(recycle);
 }
-ensureHomeTools();ensureNewTools();ensureExtraTools();ensureMaintenance();ensureSafeTools();ensureProfileUi();ensureDashboard();ensureSettings();ensureAuthUi().catch(error=>toast(error.message));renderRestartReminder();setTimeout(addFavorites,1200);stats().catch(e=>toast(e.message));setInterval(()=>{if(visibleUi()&&(!$('home').hidden||!$('profile-overlay').hidden))stats().catch(()=>{});},3000);setInterval(()=>{if(visibleUi())addFavorites();},10000);
+ensureHomeTools();ensureNewTools();ensureExtraTools();ensureMaintenance();ensureSafeTools();ensureProfileUi();ensureDashboard();ensureSettings();ensureAuthUi().catch(error=>toast(error.message));setTimeout(addFavorites,1200);stats().catch(e=>toast(e.message));setInterval(()=>{if(visibleUi()&&(!$('home').hidden||!$('profile-overlay').hidden))stats().catch(()=>{});},3000);setInterval(()=>{if(visibleUi())addFavorites();},10000);
 function refreshWindowVisibility(){
   document.body.classList.toggle('ui-paused',!visibleUi());
   if(visibleUi()){
@@ -1111,7 +1127,7 @@ document.addEventListener('keydown',event=>{
   if(event.key.toLowerCase()==='k'){
     event.preventDefault();
     document.querySelector('[data-v=home]')?.click();
-    $('global-search')?.focus();
+    document.querySelector('input[placeholder^="Buscar cualquier"]')?.focus();
     return;
   }
   const target=navButtons[Number(event.key)-1];
@@ -1125,7 +1141,7 @@ function favoritesToApply(favorites,buttons,active,impacts){
 async function applyFavorites(){
   const [catalog,state]=await Promise.all([ut.catalog(),ut.profileState()]);
   const names=favoritesToApply(favoriteNames(),catalog.buttons,state.active,catalog.impacts);
-  if(!names.length){toast('No hay favoritos pendientes. Marca ajustes con la estrella.');return;}
+  if(!names.length){toast('No hay favoritos pendientes. Marca ajustes con ☆.');return;}
   if(!confirm('Se activarán estos ajustes:\n\n'+names.join('\n')+'\n\n¿Continuar?'))return;
   let failed=0;
   for(const name of names){

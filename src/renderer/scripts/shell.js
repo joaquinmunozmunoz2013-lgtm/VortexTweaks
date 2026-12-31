@@ -4,10 +4,7 @@
   // La ventana de Nimbo solo copia el color que eligió la ventana principal.
   if(!side){
     const paint=()=>{
-      root.style.setProperty('--accent',localStorage.getItem('nimbo-color')||'#4c9ae8');
-      const [theme,...colors]=JSON.parse(localStorage.getItem('nimbo-theme')||'[]');
-      if(theme)root.dataset.theme=theme;
-      ['--bg','--panel','--sidebar','--control','--line','--text','--muted'].forEach((key,index)=>{if(colors[index])root.style.setProperty(key,colors[index]);});
+      root.style.setProperty('--a',localStorage.getItem('nimbo-color')||'#d5905f');
       const png=localStorage.getItem('nimbo-icon');
       if(png)document.querySelectorAll('img[src*="vortex-icon"],img[data-app-icon]').forEach(node=>{node.dataset.appIcon='1';node.src=png;});
     };
@@ -27,7 +24,10 @@
     uninstall:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
     settings:'M4 7h10M18 7h2M4 17h4M12 17h8M14 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
     plans:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01',
-    assistant:'M4 5h16v11H11l-4.5 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01'
+    cpu:'M7 7h10v10H7zM10 10h4v4h-4zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+    ram:'M3 8h18v8H3zM6.5 11v2M10 11v2M14 11v2M17.5 11v2M6 16v3M18 16v3',
+    disk:'M4 6h16v12H4zM4 13h16M7.5 15.5h.01M11 15.5h5',
+    clock:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v5l3 2'
   };
   const icon=name=>'<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+PATHS[name]+'"/></svg>';
 
@@ -49,14 +49,11 @@
     return node;
   };
   const performance=dress(side.querySelector('button[data-v="optimize"]'),'performance','Rendimiento');
-  // Lo crea assistant-link.js, que se carga antes.
-  const assistant=document.getElementById('assistant-open');
-  assistant.innerHTML='<span class="nav-icon" aria-hidden="true"></span><span class="nav-text"></span>';
   const groups=[
     ['',[button('home','Inicio')]],
-    ['Optimizar',[performance,go('gaming','Juegos','gaming','gaming'),go('network','Red','network','network'),go('system','Sistema','system','system'),go('privacy','Privacidad','system','privacy')]],
-    ['Mantener',[button('cleanup','Limpieza'),button('check','Panel profesional'),button('uninstall','Desinstalar apps')]],
-    ['Aplicación',[dress(assistant,'assistant','Asistente Nimbo'),button('settings','Configuración'),button('plans','Planes y ayuda')]]
+    ['OPTIMIZAR',[performance,go('gaming','Juegos','gaming','gaming'),go('network','Red','network','network'),go('system','Sistema','system','system'),go('privacy','Privacidad','system','privacy')]],
+    ['MANTENER',[button('cleanup','Limpieza'),button('check','Panel profesional'),button('uninstall','Desinstalar apps')]],
+    ['APLICACIÓN',[button('settings','Configuración'),button('plans','Planes y ayuda')]]
   ];
   const foot=side.querySelector('.sidebar-foot');
   const built=groups.flatMap(([title,buttons])=>{
@@ -79,11 +76,13 @@
   new MutationObserver(mark).observe(document.querySelector('main'),{subtree:true,attributes:true,attributeFilter:['hidden']});
   mark();
 
+  ['cpu','ram','disk','clock'].forEach((name,index)=>document.querySelectorAll('.metrics article')[index]?.insertAdjacentHTML('beforeend',icon(name)));
+
   // Icono de la app: la N con sus dos controles, teñida con el acento elegido.
   const mix=(hex,other,amount)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-amount)+parseInt(other.slice(i,i+2),16)*amount).toString(16).padStart(2,'0')).join('');
   const artwork=color=>{
-    const knob=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="86" fill="#f5f5f5" stroke="#1c1c1c" stroke-width="28"/><circle cx="'+x+'" cy="'+y+'" r="27" fill="'+color+'"/>';
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="300" y1="260" x2="724" y2="760"><stop offset="0" stop-color="'+mix(color,'#ffffff',.32)+'"/><stop offset="1" stop-color="'+mix(color,'#000000',.14)+'"/></linearGradient></defs><rect x="32" y="32" width="960" height="960" rx="224" fill="#1c1c1c"/><rect x="62" y="62" width="900" height="900" rx="196" fill="none" stroke="'+mix(color,'#1c1c1c',.6)+'" stroke-width="7"/><path d="M300 760V264L724 760V264" fill="none" stroke="url(#g)" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>'+knob(300,610)+knob(724,414)+'</svg>';
+    const knob=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="86" fill="#f6f1ea" stroke="#1b1a18" stroke-width="28"/><circle cx="'+x+'" cy="'+y+'" r="27" fill="'+color+'"/>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="300" y1="260" x2="724" y2="760"><stop offset="0" stop-color="'+mix(color,'#ffffff',.32)+'"/><stop offset="1" stop-color="'+mix(color,'#000000',.14)+'"/></linearGradient></defs><rect x="32" y="32" width="960" height="960" rx="224" fill="#1b1a18"/><rect x="62" y="62" width="900" height="900" rx="196" fill="none" stroke="'+mix(color,'#1b1a18',.6)+'" stroke-width="7"/><path d="M300 760V264L724 760V264" fill="none" stroke="url(#g)" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>'+knob(300,610)+knob(724,414)+'</svg>';
   };
   let painted='',current='';
   // También los diálogos que se crean después reciben el icono del color elegido.
