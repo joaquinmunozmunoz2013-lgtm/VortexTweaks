@@ -12,7 +12,7 @@ button:disabled{opacity:.5;cursor:default}
 /* Orbe */
 .orb{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;flex:none}
 .orb::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(color-mix(in srgb,var(--a) 65%,#fff),var(--a),color-mix(in srgb,var(--a) 75%,#000),color-mix(in srgb,var(--a) 65%,#fff));animation:spin 5s linear infinite}
-.orb::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#151515}
+.orb::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#111111}
 .orb img{position:relative;z-index:1;width:68%;height:68%}
 .orb.small{width:38px;height:38px}
 .busy .orb::before{animation-duration:.8s}
@@ -28,24 +28,24 @@ button:disabled{opacity:.5;cursor:default}
 #open{-webkit-app-region:no-drag;position:relative;border:0;background:none;padding:2px;border-radius:50%;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--a) 80%,transparent));animation:float 3s ease-in-out infinite}
 #open:hover{transform:scale(1.08);background:none}
 @keyframes float{50%{transform:translateY(-4px)}}
-#badge{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#ff4d6d;border:2px solid #151515;z-index:2}
+#badge{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#ff4d6d;border:2px solid #111111;z-index:2}
 
 /* Panel de cristal */
 #panel{display:flex;flex-direction:column;height:calc(100% - 12px);margin:6px;border-radius:22px;overflow:hidden;border:1px solid color-mix(in srgb,color-mix(in srgb,var(--a) 65%,#fff) 25%,transparent);
-  background:radial-gradient(120% 60% at 100% 0,color-mix(in srgb,var(--a) 14%,transparent),transparent 70%),radial-gradient(90% 50% at 0 100%,color-mix(in srgb,color-mix(in srgb,var(--a) 75%,#000) 20%,transparent),transparent 70%),#0e0e0ef5;animation:rise .25s ease-out}
+  background:radial-gradient(120% 60% at 100% 0,color-mix(in srgb,var(--a) 14%,transparent),transparent 70%),radial-gradient(90% 50% at 0 100%,color-mix(in srgb,color-mix(in srgb,var(--a) 75%,#000) 20%,transparent),transparent 70%),#1f1f1ff5;animation:rise .25s ease-out}
 header{display:flex;align-items:center;gap:8px;padding:12px;-webkit-app-region:drag}
 header button{-webkit-app-region:no-drag;padding:3px 9px}
 .title{flex:1}
 h1{font-size:17px;letter-spacing:.3px;background:linear-gradient(90deg,#fff,color-mix(in srgb,var(--a) 65%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
 #state{font-size:11px;color:#8fe9c0}
 .meters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 12px}
-.meters div{background:#ffffff0a;border:1px solid #ffffff12;border-radius:14px;padding:7px 9px;color:#adadad;font-size:11px}
+.meters div{background:#ffffff0a;border:1px solid #ffffff12;border-radius:14px;padding:7px 9px;color:#b8b8b8;font-size:11px}
 .meters b{display:block;color:#fff;font-size:17px}
 progress{width:100%;height:4px;appearance:none;display:block;margin-top:3px}
 progress::-webkit-progress-bar{background:#ffffff14;border-radius:9px}
 progress::-webkit-progress-value{background:linear-gradient(90deg,var(--a),color-mix(in srgb,var(--a) 65%,#fff));border-radius:9px;transition:width .6s}
 nav{display:flex;gap:4px;margin:12px 12px 0;padding:4px;background:#ffffff0a;border-radius:999px}
-nav button{flex:1;border:0;background:none;color:#adadad}
+nav button{flex:1;border:0;background:none;color:#b8b8b8}
 nav button[aria-selected=true]{background:var(--a);color:#111;color:contrast-color(var(--a))}
 section{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 12px 12px;animation:rise .2s ease-out}
 #pc,#score{overflow-y:auto;display:block}
@@ -65,7 +65,7 @@ input{display:block;width:100%;background:#ffffff0d;border:1px solid color-mix(i
 #ask input{flex:1}
 .send{background:var(--a);color:#111;color:contrast-color(var(--a));width:36px;padding:0}
 .main{background:var(--a);color:#111;color:contrast-color(var(--a));border:0;width:100%;padding:9px;margin-top:10px}
-.muted{color:#adadad}
+.muted{color:#b8b8b8}
 #fps-error{color:#ff9aa8}
 .up{color:#66f0b0}.down{color:#ff9aa8}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
